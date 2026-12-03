@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Belle’s Quest: PhD to Postdoc to Faculty</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --o:#1E2228; --ink:#1E2228; --body:#3A3F4A; --muted:#6B7280; --line:#E3E6EC;
+  --blue1:#8FE3FC; --blue2:#0C78EF; --blueO:#063A6B;
+  --green1:#D4FA74; --green2:#2FBF1F; --greenO:#0F3304;
+  --yel1:#FFF082; --yel2:#FFA000; --yelO:#4A2A00;
+  --red1:#FF8A9A; --red2:#EF2030; --redO:#3A0610;
+  --pur1:#E282FF; --pur2:#7814E6; --purO:#24003C;
+  --gray1:#F7F8FA; --gray2:#C9D0DB;
+  --gold:#CFB991;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#FFFFFF;font-family:Montserrat,Arial,sans-serif;color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased}
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#FFFFFF}
+#stage{width:1920px;height:1080px;position:relative;transform-origin:center;background:#FFFFFF;flex:none;overflow:hidden}
+
+/* ---------- blocky primitives ---------- */
+.blk{position:relative;border:3px solid var(--o);border-radius:14px;box-shadow:0 6px 0 var(--o);overflow:hidden;isolation:isolate}
+.blk::before{content:'';position:absolute;left:12px;top:7px;width:38%;height:7px;border-radius:4px;background:rgba(255,255,255,.6);z-index:-1}
+.blk.studs::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.22) 3.5px,transparent 4px) 6px 6px/24px 24px;-webkit-mask:linear-gradient(180deg,#000,transparent 85%);mask:linear-gradient(180deg,#000,transparent 85%);z-index:-1}
+.c-blue{--o:var(--blueO);background:linear-gradient(180deg,var(--blue1),var(--blue2));color:#FFFFFF}
+.c-green{--o:var(--greenO);background:linear-gradient(180deg,var(--green1),var(--green2));color:#FFFFFF}
+.c-yel{--o:var(--yelO);background:linear-gradient(180deg,var(--yel1),var(--yel2));color:#FFFFFF}
+.c-red{--o:var(--redO);background:linear-gradient(180deg,var(--red1),var(--red2));color:#FFFFFF}
+.c-pur{--o:var(--purO);background:linear-gradient(180deg,var(--pur1),var(--pur2));color:#FFFFFF}
+.c-gray{--o:#1E2228;background:linear-gradient(180deg,var(--gray1),var(--gray2));color:var(--ink)}
+.c-white{--o:#1E2228;background:#FFFFFF;color:var(--ink)}
+.c-white::before{background:transparent}
+.st{color:#FFFFFF;-webkit-text-stroke:7px var(--o);paint-order:stroke fill;text-shadow:0 4px 0 var(--o)}
+.st-s{color:#FFFFFF;-webkit-text-stroke:5px var(--o);paint-order:stroke fill;text-shadow:0 3px 0 var(--o)}
+
+/* ---------- HUD ---------- */
+#hud{position:absolute;top:26px;left:56px;right:56px;height:72px;display:flex;align-items:center;gap:22px;z-index:5}
+#worldTag{font-size:22px;font-weight:900;padding:12px 22px;white-space:nowrap;border-radius:12px}
+#stages{flex:1;display:flex;gap:6px;align-items:center}
+#stages i{flex:1;height:22px;border:3px solid var(--o);border-radius:6px;background:#F1F3F6;box-shadow:0 3px 0 var(--o);transition:background .3s,transform .3s}
+#stages i.done{background:linear-gradient(180deg,var(--green1),var(--green2));--o:var(--greenO)}
+#stages i.now{background:linear-gradient(180deg,var(--yel1),var(--yel2));--o:var(--yelO);transform:translateY(-6px) scale(1.15)}
+#coinBtn{display:flex;align-items:center;gap:12px;padding:8px 22px 8px 12px;cursor:pointer;font:900 30px Montserrat,Arial,sans-serif}
+#coinBtn svg{flex:none}
+#coinBtn.bump{animation:bump .5s}
+@keyframes bump{30%{transform:scale(1.18) rotate(-3deg)}60%{transform:scale(.95)}}
+
+/* ---------- scenes ---------- */
+.scene{position:absolute;top:120px;left:0;width:1920px;height:960px;padding:40px 120px 100px;display:none;flex-direction:column;gap:32px}
+.scene.on{display:flex;animation:pop .55s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(20px)}to{opacity:1;transform:none}}
+h1{font-size:100px;font-weight:900;letter-spacing:-2px;line-height:1.05}
+h2{font-size:56px;font-weight:900;letter-spacing:-1.2px;line-height:1.15;max-width:1680px}
+h3{font-size:30px;font-weight:800;line-height:1.2}
+p{font-size:26px;line-height:1.45;color:var(--body);font-weight:600}
+.pill{display:inline-block;background:linear-gradient(180deg,var(--yel1),#FFC93C);border:3px solid var(--yelO);border-radius:14px;box-shadow:0 5px 0 var(--yelO);padding:0 16px;line-height:1.25;transform:rotate(-1.2deg);color:var(--ink)}
+.tag{font-size:16px;font-weight:900;letter-spacing:2px;text-transform:uppercase}
+.muted{color:var(--muted)}
+.step{opacity:0;transform:translateY(16px) scale(.9);transition:opacity .35s,transform .45s cubic-bezier(.34,1.56,.64,1)}
+.step.shown{opacity:1;transform:none}
+.row{display:flex;gap:26px}
+.card{padding:26px 30px;display:flex;flex-direction:column;gap:10px}
+.card p{font-size:24px}
+.chip{display:inline-block;font-size:22px;font-weight:800;padding:8px 18px;border:3px solid var(--o);border-radius:12px;box-shadow:0 4px 0 var(--o);background:#FFFFFF;--o:#1E2228}
+.chip.y{background:linear-gradient(180deg,var(--yel1),#FFC93C);--o:var(--yelO)}
+.chip.p{background:linear-gradient(180deg,#F1D2FF,#D9A2FF);--o:var(--purO)}
+.chip.g{background:linear-gradient(180deg,#E9FFB8,#B6F17E);--o:var(--greenO)}
+
+/* windows */
+.win{border:3px solid #1E2228;border-radius:18px;box-shadow:0 8px 0 #1E2228;background:#FFFFFF;overflow:hidden;display:flex;flex-direction:column}
+.win .hd{padding:14px 24px;display:flex;align-items:center;gap:14px;border-bottom:3px solid #1E2228;border-radius:0;box-shadow:none;border-width:0 0 3px 0}
+.win .hd .t{font-size:26px;font-weight:900}
+.win .bd{padding:24px 28px;display:flex;flex-direction:column;gap:14px}
+
+/* boss */
+.boss{display:flex;gap:50px;align-items:center}
+.bossart{flex:none;width:300px;height:300px;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center}
+.bossart .sun{position:absolute;inset:-10px;border-radius:50%;background:repeating-conic-gradient(from 0deg,#FFE7A3 0 12deg,#FFFFFF 12deg 24deg);animation:spin 14s linear infinite;-webkit-mask:radial-gradient(circle,#000 45%,transparent 70%);mask:radial-gradient(circle,#000 45%,transparent 70%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bossart svg{position:relative;transition:transform .6s,filter .6s,opacity .6s;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.boss.defeated .bossart svg{animation:none;transform:rotate(-16deg) scale(.8);filter:grayscale(1);opacity:.45}
+.boss.hit .bossart{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-12px)}40%{transform:translateX(12px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
+.hpwrap{display:flex;flex-direction:column;gap:12px;flex:1}
+.bossname{font-size:64px;font-weight:900;letter-spacing:-1px}
+.hp{height:40px;border:3px solid #1E2228;border-radius:12px;box-shadow:0 5px 0 #1E2228;background:#F1F3F6;overflow:hidden;position:relative}
+.hp .fill{height:100%;width:100%;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.18) 46px 49px),linear-gradient(180deg,var(--red1),var(--red2));transition:width 1.1s cubic-bezier(.6,0,.2,1)}
+.hp .lbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#FFFFFF;-webkit-text-stroke:4px #1E2228;paint-order:stroke fill}
+.stamp{display:none;align-self:flex-start;font-size:30px;font-weight:900;padding:8px 20px;transform:rotate(-4deg)}
+.boss.defeated .stamp{display:block;animation:stampin .45s cubic-bezier(.34,1.56,.64,1)}
+@keyframes stampin{from{transform:rotate(-4deg) scale(2);opacity:0}}
+
+/* quiz */
+.quiz{display:flex;gap:22px}
+.choice{flex:1;font:800 26px Montserrat,Arial,sans-serif;text-align:left;cursor:pointer;display:flex;gap:16px;align-items:center;padding:20px 24px;transition:transform .08s}
+.choice:hover{transform:scale(1.03)}
+.choice:active{transform:scale(.94)}
+.choice .k{width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;border-radius:12px}
+.quiz.done .choice{cursor:default;transform:none}
+.quiz.done .choice.wrong{opacity:.5}
+.quiz.done .choice.right{--o:var(--greenO);background:linear-gradient(180deg,var(--green1),var(--green2));opacity:1;color:#FFFFFF}
+.quiz.done .choice.right .txt{-webkit-text-stroke:5px var(--greenO);paint-order:stroke fill}
+.quiz.done .choice.picked.wrong{--o:var(--redO);background:linear-gradient(180deg,var(--red1),var(--red2));opacity:1;color:#FFFFFF}
+.quiz.done .choice.picked.wrong .txt{-webkit-text-stroke:5px var(--redO);paint-order:stroke fill}
+.after{display:none}
+.quiz.done ~ .after{display:flex;animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
+
+/* flow + calendar */
+.flow{display:flex;align-items:stretch}
+.flow .node{flex:1}
+.arrow{width:70px;flex:none;display:flex;align-items:center;justify-content:center}
+.arrow svg{display:block}
+.cal{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}
+.cal div{text-align:center;font-size:22px;font-weight:900;padding:16px 0}
+
+/* timeline */
+.tl{display:flex}
+.tl .stop{flex:1;display:flex;flex-direction:column;gap:8px;padding-right:18px}
+.tl .track{display:flex;align-items:center}
+.tl .dot{width:34px;height:34px;flex:none;border-radius:9px}
+.tl .line{flex:1;height:8px;background:repeating-linear-gradient(90deg,#1E2228 0 14px,transparent 14px 24px);margin:0 8px;border-radius:4px}
+.tl .yr{font-size:36px;font-weight:900}
+.tl .det{font-size:22px;color:var(--muted);font-weight:600;line-height:1.35}
+
+/* quest list */
+.qitem{display:flex;gap:18px;align-items:flex-start;cursor:pointer;padding:6px 0}
+.qbox{width:52px;height:52px;flex:none;border:3px solid #1E2228;border-radius:10px;box-shadow:0 4px 0 #1E2228;background:#FFFFFF;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.qitem.done .qbox{background:linear-gradient(180deg,var(--green1),var(--green2));border-color:var(--greenO);box-shadow:0 4px 0 var(--greenO)}
+.qitem.done .qbox::after{content:'';width:20px;height:11px;border-left:5px solid #FFFFFF;border-bottom:5px solid #FFFFFF;transform:rotate(-45deg) translate(2px,-2px)}
+.qitem h3{font-size:36px}
+.qitem p{font-size:27px;margin-top:6px;line-height:1.4}
+
+/* flip */
+.flips{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.flip{height:220px;perspective:1400px;cursor:pointer}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .7s cubic-bezier(.34,1.4,.64,1);transform-style:preserve-3d}
+.flip.open .in{transform:rotateY(180deg)}
+.flip .f,.flip .b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:26px 30px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.flip .b{transform:rotateY(180deg)}
+.flip .f h3{font-size:36px}
+
+/* screenshots */
+.shot{padding:10px;display:flex;flex-direction:column;gap:8px}
+.shot img{display:block;width:100%;border-radius:8px}
+.shot .cap{font-size:21px;font-weight:800;color:var(--ink);padding:0 6px 4px}
+
+/* timer */
+.timer{display:flex;height:150px;gap:8px}
+.timer > div{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:24px;font-weight:900;transition:transform .25s}
+.timer > div small{font-size:18px;font-weight:700;opacity:.9}
+.timer > div.now{transform:translateY(-12px) scale(1.04)}
+
+#timer > div{color:#1E2228}
+/* map */
+.map{position:relative;height:680px}
+.map > svg{position:absolute;inset:0}
+.mlabel{position:absolute;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+
+/* hp scene */
+.bighp{height:60px;border:3px solid #1E2228;border-radius:14px;box-shadow:0 6px 0 #1E2228;background:#F1F3F6;overflow:hidden;position:relative}
+.bighp .fill{height:100%;width:100%;background:linear-gradient(180deg,var(--green1),var(--green2));transition:width .9s cubic-bezier(.6,0,.2,1)}
+.bighp .lbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#FFFFFF;-webkit-text-stroke:5px #1E2228;paint-order:stroke fill}
+
+/* title */
+.playbtn{font:900 44px Montserrat,Arial,sans-serif;padding:18px 54px;cursor:pointer;align-self:flex-start;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.05)}}
+
+
+.scene > .sbody{flex:1;display:flex;flex-direction:column;justify-content:safe center;gap:34px;min-height:0}
+.scene.center > .sbody{gap:40px}
+.timer{height:200px !important}
+.timer > div{font-size:27px}
+.timer > div small{font-size:20px}
+.cal div{font-size:26px;padding:24px 0}
+.tl .yr{font-size:42px}
+.tl .det{font-size:25px}
+.tl h3{font-size:32px}
+.win .bd h3{font-size:34px}
+.win .bd p{font-size:26px}
+.card h3{font-size:32px}
+.hpdmg{padding:34px 34px !important}
+.hpdmg h3{font-size:34px}
+.chip{font-size:24px}
+.flip{height:250px}
+.flip .f h3{font-size:40px}
+
+/* touch navigation (outside the scaled stage so it stays finger-sized) */
+#mnav{position:fixed;right:14px;bottom:14px;z-index:20;display:flex;gap:10px}
+#mnav button{width:56px;height:56px;font:900 26px Montserrat,Arial,sans-serif;color:#FFFFFF;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:flex;align-items:center;justify-content:center}
+#mnav button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--o)}
+@media (hover:hover) and (pointer:fine){#mnav{opacity:.35;transition:opacity .2s}#mnav:hover{opacity:1}}
+#rotate{display:none;position:fixed;left:14px;right:14px;top:14px;z-index:20;padding:12px 16px;font:800 15px Montserrat,Arial,sans-serif;text-align:center}
+@media (orientation:portrait) and (max-width:820px){#rotate{display:block}}
+/* overlays */
+#inv{position:absolute;inset:0;background:rgba(255,255,255,.94);z-index:6;display:none;align-items:center;justify-content:center}
+#inv.on{display:flex}
+#invWin{width:1500px;max-height:820px}
+#invGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;overflow:auto}
+.item{padding:16px 18px;display:flex;gap:14px;align-items:center}
+.item svg{flex:none;transform:rotate(-8deg)}
+.item h3{font-size:21px}
+.item p{font-size:17px;margin-top:2px}
+#toast{position:absolute;right:56px;bottom:70px;z-index:7;display:flex;gap:16px;align-items:center;padding:14px 26px 14px 16px;opacity:0;transform:translateY(30px) scale(.8);transition:all .45s cubic-bezier(.34,1.56,.64,1)}
+#toast.on{opacity:1;transform:none}
+#toast .tt{font-size:18px;font-weight:900}
+#toast .nm{font-size:26px;font-weight:900}
+#notes{position:absolute;left:56px;right:56px;bottom:22px;max-height:330px;overflow:auto;background:#1E2228;color:#F4F4F5;font-size:23px;line-height:1.5;font-weight:600;padding:26px 36px;border-radius:18px;z-index:8;display:none;border:3px solid #000;box-shadow:0 8px 0 #000}
+#notes.on{display:block}
+#help{position:absolute;bottom:26px;left:120px;font-size:15px;font-weight:800;color:#A3A9B5;z-index:4;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+<div id="hud">
+  <div id="worldTag" class="blk c-blue studs"><span class="st-s" id="worldLab">START</span></div>
+  <div id="stages"></div>
+  <div id="sndBtn" class="blk c-blue studs" title="Sound on/off (M)" style="padding:10px 16px;cursor:pointer;font:900 26px Montserrat,Arial,sans-serif"><span class="st-s" id="sndLab">♪ ON</span></div>
+  <div id="coinBtn" class="blk c-yel studs" title="Loot (L)">
+    <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#FFD84A" stroke="#4A2A00" stroke-width="4"/><circle cx="24" cy="24" r="12" fill="none" stroke="#C98A00" stroke-width="3"/><rect x="21" y="15" width="6" height="18" rx="2" fill="#C98A00"/></svg>
+    <span class="st-s" id="lootN">0</span>
+  </div>
+</div>
+
+<!-- 1 TITLE -->
+<section class="scene" data-world="START" data-notes="Thank you for having me. I want to be honest from the start: I am still on the job market right now. So this is not a victory speech. It is a playthrough. My path from PhD to postdoc to the faculty market felt a lot like a game: bosses to beat, items to collect, and a whole level that felt like speed dating. So that is how I will show it, and every world ends with a strategy guide you can actually use. Play along: when I ask a question, vote with your hand, or in the chat if you are online.">
+  <div style="display:flex;gap:40px;align-items:center;flex:1">
+    <div style="flex:1;display:flex;flex-direction:column;gap:30px">
+      <p class="tag" style="color:var(--blue2)">Belle’s Quest · a two-run playthrough</p>
+      <h1>From PhD to postdoc to the <span class="pill">faculty market</span></h1>
+      <div class="win" style="width:900px">
+        <div class="hd blk c-blue studs"><span class="t st-s">PLAYER 1</span></div>
+        <div class="bd" style="flex-direction:row;gap:24px;align-items:center">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <h3 style="font-size:36px">Belle Li, Ph.D.</h3>
+            <p style="font-size:22px">AI in Education researcher · Ross-Lynn Postdoctoral Research Scholar, Purdue</p>
+            <div class="row" style="gap:12px;margin-top:8px"><span class="chip p">International scholar</span><span class="chip y">Run 2 in progress</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="playbtn blk c-green studs"><span class="st">PLAY ▶</span></div>
+    </div>
+    <svg width="560" height="680" viewBox="0 0 560 680" aria-label="Belle as a blocky avatar with long hair, a dress, and a graduation cap, standing on a stack of blocks and holding a diploma">
+      <g transform="translate(280 610)"><ellipse rx="210" ry="22" fill="rgba(30,34,40,.12)"/></g>
+      <!-- block pedestal -->
+      <g stroke="#1E2228" stroke-width="5">
+        <rect x="110" y="500" width="110" height="110" rx="12" fill="#2FBF1F"/><rect x="220" y="500" width="110" height="110" rx="12" fill="#FFA000"/><rect x="330" y="500" width="110" height="110" rx="12" fill="#0C78EF"/>
+        <rect x="165" y="390" width="110" height="110" rx="12" fill="#EF2030"/><rect x="275" y="390" width="110" height="110" rx="12" fill="#7814E6"/>
+      </g>
+      <g fill="rgba(255,255,255,.35)"><circle cx="140" cy="530" r="9"/><circle cx="190" cy="530" r="9"/><circle cx="250" cy="530" r="9"/><circle cx="300" cy="530" r="9"/><circle cx="360" cy="530" r="9"/><circle cx="410" cy="530" r="9"/><circle cx="195" cy="420" r="9"/><circle cx="245" cy="420" r="9"/><circle cx="305" cy="420" r="9"/><circle cx="355" cy="420" r="9"/></g>
+      <!-- avatar: Belle -->
+      <g stroke="#1E2228" stroke-width="5" stroke-linejoin="round">
+        <rect x="208" y="96" width="134" height="168" rx="20" fill="#2B1D16"/>
+        <rect x="244" y="318" width="26" height="76" rx="6" fill="#FFD7B5"/><rect x="282" y="318" width="26" height="76" rx="6" fill="#FFD7B5"/>
+        <rect x="238" y="382" width="38" height="16" rx="6" fill="#EF2030"/><rect x="276" y="382" width="38" height="16" rx="6" fill="#EF2030"/>
+        <path d="M226 192 h100 l26 132 h-152 z" fill="#CFB991"/>
+        <rect x="246" y="192" width="60" height="22" rx="6" fill="#FFFFFF"/>
+        <rect x="178" y="200" width="38" height="96" rx="8" fill="#FFD7B5" transform="rotate(10 197 204)"/>
+        <rect x="332" y="152" width="38" height="96" rx="8" fill="#FFD7B5" transform="rotate(-150 351 200)"/>
+        <rect x="226" y="88" width="98" height="98" rx="16" fill="#FFD7B5"/>
+        <path d="M220 136 v-34 a20 20 0 0 1 20 -20 h72 a20 20 0 0 1 20 20 v14 c-30 -2 -58 -10 -76 -26 c-6 18 -18 34 -36 46 z" fill="#2B1D16"/>
+        <rect x="210" y="60" width="130" height="14" rx="3" fill="#1E2228"/><polygon points="275,40 345,64 275,88 205,64" fill="#1E2228"/>
+      </g>
+      <g transform="translate(318 96) rotate(20)"><path d="M0 0 l-14 -10 v20 z M0 0 l14 -10 v20 z" fill="#FF7FB0" stroke="#1E2228" stroke-width="3" stroke-linejoin="round"/><circle r="5" fill="#FF7FB0" stroke="#1E2228" stroke-width="3"/></g>
+      <line x1="320" y1="64" x2="338" y2="104" stroke="#FFA000" stroke-width="5"/><circle cx="339" cy="108" r="7" fill="#FFA000" stroke="#1E2228" stroke-width="3"/>
+      <rect x="248" y="130" width="14" height="16" rx="4" fill="#1E2228"/><rect x="288" y="130" width="14" height="16" rx="4" fill="#1E2228"/>
+      <rect x="251" y="132" width="5" height="5" fill="#FFFFFF"/><rect x="291" y="132" width="5" height="5" fill="#FFFFFF"/>
+      <circle cx="244" cy="160" r="8" fill="#FF9FB8" opacity=".8"/><circle cx="306" cy="160" r="8" fill="#FF9FB8" opacity=".8"/>
+      <path d="M262 162 q13 12 26 0" fill="none" stroke="#1E2228" stroke-width="5" stroke-linecap="round"/>
+      <g transform="translate(372 80) rotate(18)"><rect x="0" y="0" width="34" height="96" rx="8" fill="#FFF7E0" stroke="#1E2228" stroke-width="5"/><rect x="-4" y="40" width="42" height="12" fill="#EF2030" stroke="#1E2228" stroke-width="3"/></g>
+      <text x="262" y="282" font-family="Montserrat,Arial" font-size="34" font-weight="900" fill="#1E2228">P</text>
+    </svg>
+  </div>
+</section>
+
+<!-- 2 MAP -->
+<section class="scene" data-world="WORLD MAP" data-notes="Here is the map. World one is the postdoc forest: how I found my postdoc. World two is transition town: what changed when I started. World three is the faculty castle, the job market, where the game turns into speed dating. For international players there is a side quest running through all of it: the visa gate. And at the end of every world, a strategy guide.">
+  <h2>Three worlds, a <span class="pill">side quest</span>, and strategy guides</h2>
+  <div class="map">
+    <svg width="1680" height="680" viewBox="0 0 1680 680" aria-label="An obstacle-course map: forest island, town island, castle island, linked by block bridges, with a visa gate island below">
+      <!-- bridges -->
+      <g fill="#FFFFFF" stroke="#1E2228" stroke-width="4">
+        <rect x="380" y="226" width="40" height="40" rx="6"/><rect x="440" y="214" width="40" height="40" rx="6"/><rect x="500" y="226" width="40" height="40" rx="6"/><rect x="560" y="240" width="40" height="40" rx="6"/>
+        <rect x="1080" y="240" width="40" height="40" rx="6"/><rect x="1140" y="226" width="40" height="40" rx="6"/><rect x="1200" y="214" width="40" height="40" rx="6"/><rect x="1260" y="226" width="40" height="40" rx="6"/>
+      </g>
+      <!-- forest island -->
+      <g transform="translate(220 250)">
+        <path d="M-150 30 h300 l-30 70 h-240 z" fill="#8B5A2B" stroke="#1E2228" stroke-width="5"/><rect x="-160" y="0" width="320" height="40" rx="12" fill="#2FBF1F" stroke="#1E2228" stroke-width="5"/>
+        <g stroke="#1E2228" stroke-width="5"><rect x="-90" y="-110" width="70" height="110" rx="10" fill="#4CAF50"/><rect x="-20" y="-160" width="80" height="160" rx="10" fill="#2E8B3E"/><rect x="60" y="-90" width="60" height="90" rx="10" fill="#6CC04A"/></g>
+      </g>
+      <!-- town island -->
+      <g transform="translate(840 260)">
+        <path d="M-150 30 h300 l-30 70 h-240 z" fill="#8B5A2B" stroke="#1E2228" stroke-width="5"/><rect x="-160" y="0" width="320" height="40" rx="12" fill="#2FBF1F" stroke="#1E2228" stroke-width="5"/>
+        <g stroke="#1E2228" stroke-width="5" stroke-linejoin="round"><rect x="-110" y="-80" width="100" height="80" rx="8" fill="#FFF082"/><polygon points="-122,-76 -60,-132 2,-76" fill="#EF2030"/><rect x="10" y="-110" width="100" height="110" rx="8" fill="#8FE3FC"/><polygon points="-2,-106 60,-166 122,-106" fill="#0C78EF"/><rect x="44" y="-50" width="32" height="50" rx="4" fill="#1E2228"/></g>
+      </g>
+      <!-- castle island -->
+      <g transform="translate(1460 250)">
+        <path d="M-160 30 h320 l-30 70 h-260 z" fill="#8B5A2B" stroke="#1E2228" stroke-width="5"/><rect x="-170" y="0" width="340" height="40" rx="12" fill="#2FBF1F" stroke="#1E2228" stroke-width="5"/>
+        <g stroke="#1E2228" stroke-width="5"><rect x="-80" y="-120" width="160" height="120" rx="8" fill="#CFB991"/><rect x="-120" y="-190" width="56" height="190" rx="8" fill="#B8975A"/><rect x="64" y="-190" width="56" height="190" rx="8" fill="#B8975A"/><path d="M-22 0 v-56 a22 22 0 0 1 44 0 v56 z" fill="#1E2228"/></g>
+        <line x1="0" y1="-120" x2="0" y2="-210" stroke="#1E2228" stroke-width="5"/><polygon points="0,-210 46,-196 0,-182" fill="#EF2030" stroke="#1E2228" stroke-width="4"/>
+        <!-- avatar marker -->
+        <g transform="translate(130 -250)"><rect x="-34" y="-4" width="68" height="74" rx="12" fill="#2B1D16" stroke="#1E2228" stroke-width="4"/><rect x="-26" y="0" width="52" height="52" rx="10" fill="#FFD7B5" stroke="#1E2228" stroke-width="4"/><path d="M-30 18 v-10 a10 10 0 0 1 10 -10 h40 a10 10 0 0 1 10 10 v8 c-16 -2 -30 -6 -38 -14 c-4 8 -12 14 -22 16 z" fill="#2B1D16"/><circle cx="20" cy="2" r="5" fill="#FF7FB0" stroke="#1E2228" stroke-width="2"/><circle cx="-10" cy="30" r="4" fill="#1E2228"/><circle cx="10" cy="30" r="4" fill="#1E2228"/><polygon points="-12,56 12,56 0,74" fill="#1E2228"/></g>
+      </g>
+      <!-- visa gate island -->
+      <g transform="translate(840 600)">
+        <rect x="-150" y="0" width="300" height="36" rx="12" fill="#D9A2FF" stroke="#1E2228" stroke-width="5"/>
+        <path d="M-50 0 v-60 a50 50 0 0 1 100 0 v60" fill="none" stroke="#1E2228" stroke-width="22" stroke-linecap="round"/><path d="M-50 0 v-60 a50 50 0 0 1 100 0 v60" fill="none" stroke="#7814E6" stroke-width="12" stroke-linecap="round"/>
+      </g>
+      <path d="M220 486 C 300 600, 520 640, 684 618" fill="none" stroke="#7814E6" stroke-width="6" stroke-dasharray="4 16" stroke-linecap="round"/>
+      <path d="M996 618 C 1160 640, 1380 600, 1460 486" fill="none" stroke="#7814E6" stroke-width="6" stroke-dasharray="4 16" stroke-linecap="round"/>
+    </svg>
+    <div class="mlabel" style="left:40px;top:370px;width:360px"><span class="chip g">WORLD 1</span><h3>Postdoc forest</h3></div>
+    <div class="mlabel" style="left:660px;top:380px;width:360px"><span class="chip g">WORLD 2</span><h3>Transition town</h3></div>
+    <div class="mlabel" style="left:1280px;top:370px;width:360px"><span class="chip y">WORLD 3 · YOU ARE HERE</span><h3>Faculty castle</h3></div>
+    <div class="mlabel" style="left:1010px;top:490px;width:300px;align-items:flex-start;text-align:left"><span class="chip p">SIDE QUEST</span><h3>The visa gate</h3></div>
+  </div>
+</section>
+
+<!-- 3 BOSS 1 -->
+<section class="scene" data-world="WORLD 1 · POSTDOC FOREST" data-loot="Defense date on your CV|Committees won’t bet on a graduation you can’t date.|key" data-notes="Run one. Third year of my PhD. I was not sure when I would graduate. I applied late, to only a few places, and most never offered an interview. I started to doubt myself. Quick vote: what was the real problem? ... C. My advisor read my CV and said: put an exact defense date on it. If even you do not know when you will finish, a committee will not take the risk. Unless you are exceptionally strong, it is hard to compete with people who already have the degree.">
+  <div class="boss" id="boss1">
+    <div class="bossart"><div class="sun"></div>
+      <svg width="230" height="230" viewBox="0 0 260 260" aria-label="Boss: a blocky calendar monster">
+        <rect x="30" y="50" width="200" height="180" rx="22" fill="#FFFFFF" stroke="#1E2228" stroke-width="8"/>
+        <path d="M30 80 a28 28 0 0 1 28 -30 h144 a28 28 0 0 1 28 30 v26 h-200 z" fill="#EF2030" stroke="#1E2228" stroke-width="8"/>
+        <rect x="68" y="26" width="22" height="50" rx="6" fill="#1E2228"/><rect x="170" y="26" width="22" height="50" rx="6" fill="#1E2228"/>
+        <path d="M70 134 l40 14" stroke="#1E2228" stroke-width="10" stroke-linecap="round"/><path d="M190 134 l-40 14" stroke="#1E2228" stroke-width="10" stroke-linecap="round"/>
+        <rect x="80" y="156" width="28" height="28" rx="5" fill="#1E2228"/><rect x="152" y="156" width="28" height="28" rx="5" fill="#1E2228"/><rect x="88" y="160" width="9" height="9" fill="#FFFFFF"/><rect x="160" y="160" width="9" height="9" fill="#FFFFFF"/>
+        <text x="130" y="222" text-anchor="middle" font-family="Montserrat,Arial" font-size="40" font-weight="900" fill="#EF2030">? ?</text>
+      </svg></div>
+    <div class="hpwrap">
+      <span class="chip" style="align-self:flex-start;background:linear-gradient(180deg,var(--red1),var(--red2));--o:var(--redO);color:#FFF"><span class="st-s">BOSS 1 · RUN 1 · PHD YEAR 3</span></span>
+      <p class="bossname">The Missing Date</p>
+      <div class="hp"><div class="fill"></div><div class="lbl">HP</div></div>
+      <div class="stamp blk c-green"><span class="st-s">DEFEATED!</span></div>
+    </div>
+  </div>
+  <p style="font-size:28px">Applied late, to a few places. Most never replied. <b style="color:var(--ink)">What was really holding me back?</b></p>
+  <div class="quiz" data-boss="boss1">
+    <button class="choice blk c-white"><span class="k blk c-blue"><span class="st-s">A</span></span><span class="txt">My research wasn’t strong enough</span></button>
+    <button class="choice blk c-white"><span class="k blk c-blue"><span class="st-s">B</span></span><span class="txt">I picked the wrong schools</span></button>
+    <button class="choice blk c-white" data-right><span class="k blk c-blue"><span class="st-s">C</span></span><span class="txt">No defense date on my CV</span></button>
+  </div>
+  <div class="after blk c-yel studs" style="padding:20px 28px;gap:20px;align-items:center"><span class="st-s" style="font-size:28px;font-weight:900;flex:none">CRITICAL HIT!</span><p style="color:var(--ink);font-weight:700">My advisor’s one edit: add an exact defense date. If you can’t say when you graduate, the committee can’t either.</p></div>
+</section>
+
+<!-- 4 DOORS -->
+<section class="scene" data-world="WORLD 1 · POSTDOC FOREST" data-loot="A second pair of eyes|Send every document to someone who has been through it.|scroll" data-notes="After I added the date, the chests opened. I interviewed for a postdoc at Purdue, a postdoc at Carnegie Mellon, and a research assistant professor role at Binghamton. Stanford's SCALE reached out too, but by then I had already accepted Purdue. Looking back, the silence before that was completely normal. The lesson: do not do this alone.">
+  <h2>One edit, and the <span class="pill">chests opened</span></h2>
+  <div class="row" style="gap:26px">
+    <div class="win step" style="flex:1"><div class="hd blk c-green studs"><span class="t st-s">UNLOCKED</span></div><div class="bd"><h3 style="font-size:36px">Purdue</h3><p>Postdoc interview</p></div></div>
+    <div class="win step" style="flex:1"><div class="hd blk c-green studs"><span class="t st-s">UNLOCKED</span></div><div class="bd"><h3 style="font-size:36px">Carnegie Mellon</h3><p>Postdoc interview</p></div></div>
+    <div class="win step" style="flex:1"><div class="hd blk c-green studs"><span class="t st-s">UNLOCKED</span></div><div class="bd"><h3 style="font-size:36px">Binghamton</h3><p>Research assistant professor</p></div></div>
+    <div class="win step" style="flex:1"><div class="hd blk c-gray"><span class="t">TOO LATE</span></div><div class="bd"><h3 style="font-size:36px" class="muted">Stanford SCALE</h3><p>Invited after I accepted Purdue</p></div></div>
+  </div>
+  <div class="blk c-white step" style="padding:22px 28px;display:flex;gap:18px;align-items:center"><span class="chip y" style="flex:none">LESSON</span><p style="color:var(--ink);font-weight:800;font-size:28px">Send your materials to a mentor. Don’t play this level solo.</p></div>
+</section>
+
+<!-- 5 SPAWN -->
+<section class="scene" data-world="WORLD 1 · POSTDOC FOREST" data-loot="Grant radar|Postdocs spawn when grants are awarded or renewed.|lens" data-notes="Where do postdocs spawn? Most of the ones I saw were on LinkedIn, not on the traditional academic boards. And they follow the money. When NSF or another big grant is awarded or renewed, the PI needs people. NSF's fiscal year ends September 30, so many awards land in late summer.">
+  <h2>Postdocs spawn on <span class="pill">LinkedIn</span>, right after big grants land</h2>
+  <div class="flow">
+    <div class="node win"><div class="hd blk c-gray"><span class="t">TRIGGER</span></div><div class="bd"><h3>Grant awarded or renewed</h3><p>NSF, IES, foundations</p></div></div>
+    <div class="arrow"><svg width="54" height="44" viewBox="0 0 54 44"><path d="M4 14 h26 v-10 l20 18 l-20 18 v-10 h-26 z" fill="#FFA000" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/></svg></div>
+    <div class="node win"><div class="hd blk c-gray"><span class="t">THEN</span></div><div class="bd"><h3>The PI needs people</h3><p>Someone has to run the project</p></div></div>
+    <div class="arrow"><svg width="54" height="44" viewBox="0 0 54 44"><path d="M4 14 h26 v-10 l20 18 l-20 18 v-10 h-26 z" fill="#FFA000" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/></svg></div>
+    <div class="node win"><div class="hd blk c-blue studs"><span class="t st-s">SPAWN</span></div><div class="bd"><h3>Postdoc posted on LinkedIn</h3><p>Most of the ones I saw were here</p></div></div>
+  </div>
+  <div class="step" style="display:flex;flex-direction:column;gap:14px">
+    <p class="tag" style="color:var(--blue2)">NSF fiscal year</p>
+    <div class="cal">
+      <div class="blk c-gray">Oct</div><div class="blk c-gray">Nov</div><div class="blk c-gray">Dec</div><div class="blk c-gray">Jan</div><div class="blk c-gray">Feb</div><div class="blk c-gray">Mar</div><div class="blk c-gray">Apr</div><div class="blk c-gray">May</div><div class="blk c-gray">Jun</div><div class="blk c-yel studs"><span class="st-s">Jul</span></div><div class="blk c-yel studs"><span class="st-s">Aug</span></div><div class="blk c-yel studs"><span class="st-s">Sep</span></div>
+    </div>
+    <p style="text-align:right;font-weight:800;color:var(--ink)">Ends Sept 30, so many awards land in late summer</p>
+  </div>
+</section>
+
+<!-- 5b FIVE QUESTIONS -->
+<section class="scene" data-world="WORLD 1 · POSTDOC FOREST" data-loot="Five questions|Ask these before you say yes to a postdoc.|scroll" data-notes="Before saying yes to a postdoc, I would ask five questions. One: how much time will I have for my own research? Two: who will mentor me, and what will that mentoring look like? Three: which projects will I work on, and which ones can I lead? Four: how long is the position funded, and what would renewal depend on? And five: what visa sponsorship can the university support, and what start date is realistic?">
+  <h2>Before you say yes to a postdoc, ask <span class="pill">five questions</span></h2>
+  <div class="win">
+    <div class="hd blk c-blue studs" style="padding:16px 28px"><span class="t st-s" style="font-size:30px">QUEST LOG · BEFORE YOU ACCEPT</span></div>
+    <div class="bd fiveq" style="gap:20px;padding:30px 40px">
+      <div class="qitem step"><div class="qnum blk c-yel studs"><span class="st-s">1</span></div><div><h3>How much time will I have for my own research?</h3></div><span class="chip qtag">Research time</span></div>
+      <div class="qitem step"><div class="qnum blk c-yel studs"><span class="st-s">2</span></div><div><h3>Who will mentor me, and what will that mentoring look like?</h3></div><span class="chip qtag">Mentoring</span></div>
+      <div class="qitem step"><div class="qnum blk c-yel studs"><span class="st-s">3</span></div><div><h3>Which projects will I work on, and which ones can I lead?</h3></div><span class="chip qtag">Projects</span></div>
+      <div class="qitem step"><div class="qnum blk c-yel studs"><span class="st-s">4</span></div><div><h3>How long is the position funded, and what would renewal depend on?</h3></div><span class="chip qtag">Funding</span></div>
+      <div class="qitem step"><div class="qnum blk c-pur studs"><span class="st-s">5</span></div><div><h3>What visa sponsorship can the university support, and what start date is realistic?</h3></div><span class="chip p qtag">Visa + start date</span></div>
+    </div>
+  </div>
+  <style>.fiveq .qitem{align-items:center;padding:8px 0;border-bottom:2px dashed #E3E6EC}.fiveq .qitem:last-child{border-bottom:none}.fiveq .qitem > div:nth-child(2){flex:1}.fiveq h3{font-size:32px}.qnum{width:58px;height:58px;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;border-radius:12px}.qtag{flex:none}.fiveq .qitem.done .qnum{--o:var(--greenO);background:linear-gradient(180deg,var(--green1),var(--green2))}</style>
+</section>
+
+<!-- 6 OPT -->
+<section class="scene" data-world="SIDE QUEST · VISA GATE" data-loot="12-month OPT clock|My program: 12 months of OPT, no STEM extension.|clock" data-notes="First visa gate. I defended on June 2. Then I applied for OPT through ISS, and my advisor had to approve it as my academic contact. The start date has to fall in a 60-day window and cannot be changed once ISS issues the I-20. My postdoc and my OPT both started August 1. I had used OPT after my master's, but a new degree level gives a new 12 months. Our program has 12 months, no STEM extension. Check your own case with ISS.">
+  <h2>Visa gate 1: <span class="pill">OPT rules</span> set my postdoc start date</h2>
+  <div class="tl">
+    <div class="stop"><div class="track"><div class="dot blk c-gray"></div><div class="line"></div></div><p class="yr">June 2</p><h3>Defended</h3><p class="det">All requirements done</p></div>
+    <div class="stop step"><div class="track"><div class="dot blk c-gray"></div><div class="line"></div></div><p class="yr">June</p><h3>Applied for OPT</h3><p class="det">My advisor approved it as academic contact</p></div>
+    <div class="stop step"><div class="track"><div class="dot blk c-pur"></div><div class="line"></div></div><p class="yr" style="color:var(--pur2)">Aug 1</p><h3>OPT + postdoc start</h3><p class="det">Inside the 60-day window</p></div>
+    <div class="stop step"><div class="track"><div class="dot blk c-gray"></div></div><p class="yr">Aug 7</p><h3>Degree conferred</h3><p class="det">Summer conferral</p></div>
+  </div>
+  <div class="row step" style="gap:16px;flex-wrap:wrap"><span class="chip">New degree level = new 12 months</span><span class="chip">Start date fixed once the I-20 is issued</span><span class="chip p">My program: 12 months, no STEM extension</span></div>
+</section>
+
+<!-- 7 STRATEGY W1 -->
+<section class="scene" data-world="WORLD 1 · STRATEGY GUIDE" data-loot="World 1 strategy guide|Date, search, ask, map your visa.|map" data-notes="Strategy guide for world one. Click each one as I go. One: get a date. Put a firm defense date on your CV, and give it to your recommenders. Two: search like a hunter. LinkedIn alerts for postdoc plus your topic, follow the labs you cite, and read award announcements; a newly funded PI is a postdoc you can email before it is posted. Three: before you accept, ask about time, mentors, projects, length, and visa. Four: if you are international, map your OPT window before you agree to a start date, and talk to ISS early.">
+  <div class="win">
+    <div class="hd blk c-green studs" style="padding:18px 28px"><span class="t st-s" style="font-size:34px">STRATEGY GUIDE · WORLD 1</span><span class="chip y" style="margin-left:auto">Finding the postdoc</span></div>
+    <div class="bd" style="display:grid;grid-template-columns:1fr 1fr;gap:48px 64px;padding:48px 52px">
+      <div class="qitem step"><div class="qbox"></div><div><h3>Get a date</h3><p>Put a firm defense date on your CV and in your letters. Tell your recommenders the same date.</p></div></div>
+      <div class="qitem step"><div class="qbox"></div><div><h3>Search like a hunter</h3><p>LinkedIn alert: “postdoc” + your topic. Follow labs you cite. Read NSF and IES award news, then email the newly funded PI.</p></div></div>
+      <div class="qitem step"><div class="qbox"></div><div><h3>Ask five questions before yes</h3><p>Research time · mentoring · projects you can lead · funding and renewal · visa and start date.</p></div></div>
+      <div class="qitem step"><div class="qbox"></div><div><h3>Map your visa first</h3><p>Know your OPT window before agreeing to a start date. Tell your advisor early; ISS needs their approval.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 HYDRA -->
+<section class="scene" data-world="WORLD 2 · TRANSITION TOWN" data-loot="Service into scholarship|Ask of every task: can this become data, a paper, or a resource?|sword" data-notes="World two. My first postdoc semester ran on seven workstreams at once, plus manuscripts that never stop: research, grants, workshops, a website audit, sponsorship outreach, and conference operations. You cannot cut off every head. What is the move? ... B. The K-12 AI conference became an IRB-approved study, and my Lunch and Learn workshop became a video series.">
+  <div class="boss" id="boss2">
+    <div class="bossart"><div class="sun"></div>
+      <svg width="270" height="220" viewBox="0 0 420 320" aria-label="Boss: a blocky seven-headed hydra">
+        <g stroke="#1E2228" stroke-width="7" stroke-linejoin="round">
+          <rect x="20" y="150" width="34" height="110" rx="8" fill="#2FBF1F" transform="rotate(-30 37 260)"/><rect x="80" y="70" width="34" height="170" rx="8" fill="#2FBF1F" transform="rotate(-18 97 240)"/><rect x="150" y="40" width="34" height="190" rx="8" fill="#2FBF1F" transform="rotate(-6 167 230)"/><rect x="214" y="40" width="34" height="190" rx="8" fill="#2FBF1F" transform="rotate(6 231 230)"/><rect x="280" y="70" width="34" height="170" rx="8" fill="#2FBF1F" transform="rotate(18 297 240)"/><rect x="350" y="140" width="34" height="120" rx="8" fill="#2FBF1F" transform="rotate(30 367 260)"/><rect x="190" y="0" width="34" height="230" rx="8" fill="#2FBF1F"/>
+          <rect x="90" y="220" width="240" height="96" rx="18" fill="#6CC04A"/>
+        </g>
+        <g stroke="#1E2228" stroke-width="6" fill="#EF2030">
+          <rect x="-8" y="138" width="44" height="40" rx="8"/><rect x="40" y="62" width="44" height="40" rx="8"/><rect x="124" y="32" width="44" height="40" rx="8"/><rect x="185" y="-4" width="44" height="40" rx="8"/><rect x="250" y="32" width="44" height="40" rx="8"/><rect x="334" y="62" width="44" height="40" rx="8"/><rect x="384" y="138" width="44" height="40" rx="8"/>
+        </g>
+        <g fill="#FFFFFF"><rect x="4" y="148" width="9" height="9"/><rect x="52" y="72" width="9" height="9"/><rect x="136" y="42" width="9" height="9"/><rect x="197" y="6" width="9" height="9"/><rect x="262" y="42" width="9" height="9"/><rect x="346" y="72" width="9" height="9"/><rect x="396" y="148" width="9" height="9"/></g>
+      </svg></div>
+    <div class="hpwrap">
+      <span class="chip" style="align-self:flex-start;background:linear-gradient(180deg,var(--red1),var(--red2));--o:var(--redO);color:#FFF"><span class="st-s">BOSS 2 · FIRST POSTDOC SEMESTER</span></span>
+      <p class="bossname">The Seven-Headed Semester</p>
+      <div class="row" style="flex-wrap:wrap;gap:10px"><span class="chip">K-12 AI study</span><span class="chip">IES / NSF grants</span><span class="chip">Lunch &amp; Learn</span><span class="chip">Spring workshop</span><span class="chip">Website audit</span><span class="chip">Sponsorship</span><span class="chip">Conference ops</span><span class="chip y">+ manuscripts, always</span></div>
+      <div class="hp"><div class="fill"></div><div class="lbl">HP</div></div>
+      <div class="stamp blk c-green"><span class="st-s">TAMED!</span></div>
+    </div>
+  </div>
+  <p style="font-size:28px"><b style="color:var(--ink)">You can’t cut off every head. What’s the move?</b></p>
+  <div class="quiz" data-boss="boss2">
+    <button class="choice blk c-white"><span class="k blk c-blue"><span class="st-s">A</span></span><span class="txt">Say no to all service</span></button>
+    <button class="choice blk c-white" data-right><span class="k blk c-blue"><span class="st-s">B</span></span><span class="txt">Turn service into scholarship</span></button>
+    <button class="choice blk c-white"><span class="k blk c-blue"><span class="st-s">C</span></span><span class="txt">Work every weekend</span></button>
+  </div>
+  <div class="after row" style="gap:22px"><span class="chip g" style="font-size:24px">Conference → IRB-approved study</span><span class="chip g" style="font-size:24px">Workshop → video series</span><span class="chip g" style="font-size:24px">Writing block → steady submissions</span></div>
+</section>
+
+<!-- 9 STRATEGY W2 -->
+<section class="scene" data-world="WORLD 2 · STRATEGY GUIDE" data-loot="World 2 strategy guide|Priorities, double-counting, writing blocks, early job kit.|map" data-notes="Strategy guide for world two. One: agree on two or three priorities with your mentors each semester, in writing. My postdoc started with a written work plan. Two: make work count twice: for each service task, ask whether it can become data, a paper, or a reusable resource. Three: protect writing time on your calendar every week, and track every manuscript on one board. Four: start your job materials while you are onboarding, because the faculty season opens in September.">
+  <div class="win">
+    <div class="hd blk c-green studs" style="padding:18px 28px"><span class="t st-s" style="font-size:34px">STRATEGY GUIDE · WORLD 2</span><span class="chip y" style="margin-left:auto">PhD to postdoc</span></div>
+    <div class="bd" style="display:grid;grid-template-columns:1fr 1fr;gap:48px 64px;padding:48px 52px">
+      <div class="qitem step"><div class="qbox"></div><div><h3>Write down 2 or 3 priorities</h3><p>Agree on them with your mentors each semester. My postdoc started from a written work plan.</p></div></div>
+      <div class="qitem step"><div class="qbox"></div><div><h3>Make work count twice</h3><p>For each service task: can it become data, a paper, or a reusable resource?</p></div></div>
+      <div class="qitem step"><div class="qbox"></div><div><h3>Guard your writing blocks</h3><p>Weekly blocks on the calendar. One board for every manuscript, from draft to resubmission.</p></div></div>
+      <div class="qitem step"><div class="qbox"></div><div><h3>Start the job kit on day one</h3><p>Faculty postings open in September. Draft statements while you onboard, not after.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 SPEED DATING -->
+<section class="scene" data-world="WORLD 3 · FACULTY CASTLE" data-notes="World three, the faculty castle. Honestly, this part felt like speed dating. You read a lot of profiles, which are job ads. You send a message, which is your application. If there is a spark, you get a first date: a 25 to 45 minute Zoom. Then a second date: the campus visit, where you meet the family. And at some point there is the awkward question: visas.">
+  <span class="chip p" style="align-self:flex-start;font-size:24px">MODE CHANGE</span>
+  <h2>The faculty market felt like <span class="pill">speed dating</span></h2>
+  <div class="flow">
+    <div class="node win step"><div class="hd blk c-blue studs"><span class="t st-s">1 · PROFILE</span></div><div class="bd"><h3>The job ad</h3><p>Read what they really want</p></div></div>
+    <div class="arrow step"><svg width="54" height="44" viewBox="0 0 54 44"><path d="M4 14 h26 v-10 l20 18 l-20 18 v-10 h-26 z" fill="#FFA000" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/></svg></div>
+    <div class="node win step"><div class="hd blk c-blue studs"><span class="t st-s">2 · MESSAGE</span></div><div class="bd"><h3>Your packet</h3><p>Different for every date</p></div></div>
+    <div class="arrow step"><svg width="54" height="44" viewBox="0 0 54 44"><path d="M4 14 h26 v-10 l20 18 l-20 18 v-10 h-26 z" fill="#FFA000" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/></svg></div>
+    <div class="node win step"><div class="hd blk c-red studs"><span class="t st-s">3 · FIRST DATE</span></div><div class="bd"><h3>Zoom, 25 to 45 min</h3><p>Is there a fit?</p></div></div>
+    <div class="arrow step"><svg width="54" height="44" viewBox="0 0 54 44"><path d="M4 14 h26 v-10 l20 18 l-20 18 v-10 h-26 z" fill="#FFA000" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/></svg></div>
+    <div class="node win step"><div class="hd blk c-red studs"><span class="t st-s">4 · SECOND DATE</span></div><div class="bd"><h3>Campus visit</h3><p>Meet the family</p></div></div>
+  </div>
+  <div class="blk c-white step" style="padding:20px 28px;display:flex;gap:18px;align-items:center"><span class="chip p" style="flex:none">THE AWKWARD QUESTION</span><p style="color:var(--ink);font-weight:800">Visas. Nobody asks openly, but everyone is thinking about it.</p></div>
+</section>
+
+<!-- 11 SCOREBOARD -->
+<section class="scene" data-world="WORLD 3 · FACULTY CASTLE" data-notes="My scoreboard across two runs. Run one, PhD year three, ABD with no date at first: a few applications, mostly silence, four invitations once the date was on my CV. Run two, as a postdoc with the degree in hand: about twenty applications starting in September, most of the ones in my field led to a Zoom interview, and one campus visit so far. A useful signal: if you get a Zoom interview, your materials did their job.">
+  <h2>Two runs, <span class="pill">very different</span> scoreboards</h2>
+  <div class="row" style="gap:50px">
+    <div class="win" style="flex:1"><div class="hd blk c-gray"><span class="t">RUN 1 · PHD YEAR 3 · ABD</span></div>
+      <div class="bd" style="gap:18px">
+        <div class="sb"><span>A few applications</span><i style="width:20%" class="blk c-gray"></i></div>
+        <div class="sb"><span>Mostly silence</span><i style="width:8%" class="blk c-gray"></i></div>
+        <div class="sb"><span>4 invitations, after the date</span><i style="width:14%" class="blk c-blue studs"></i></div>
+      </div></div>
+    <div class="win" style="flex:1"><div class="hd blk c-yel studs"><span class="t st-s">RUN 2 · POSTDOC · PH.D. IN HAND</span></div>
+      <div class="bd" style="gap:18px">
+        <div class="sb"><span>About 20 applications</span><i style="width:100%" class="blk c-blue studs"></i></div>
+        <div class="sb"><span>Most in-field → Zoom interview</span><i style="width:66%" class="blk c-green studs"></i></div>
+        <div class="sb"><span>1 campus visit so far</span><i style="width:30%" class="blk c-yel studs"></i></div>
+      </div></div>
+  </div>
+  <div class="blk c-yel studs step" style="padding:20px 28px;display:flex;gap:20px;align-items:center"><span class="st-s" style="font-size:26px;font-weight:900;flex:none">SIGNAL</span><p style="color:var(--ink);font-weight:800">Got a Zoom interview? Your materials worked. Put your energy into the date.</p></div>
+  <style>.sb{display:flex;flex-direction:column;gap:8px}.sb span{font-size:24px;font-weight:800}.sb i{display:block;height:34px;min-width:60px;border-radius:10px}</style>
+</section>
+
+<!-- 12 COFFEE VS COURTSHIP -->
+<section class="scene" data-world="WORLD 3 · FACULTY CASTLE" data-notes="Postdoc dating and tenure-track dating are very different. Postdocs are a coffee chat: Purdue was a 20-minute Teams call, CMU was a 15-minute meeting and then a 30-minute interview, no presentation asked for, and the PI decides. Tenure-track is a formal courtship: a Zoom round, then a two-day campus visit with a 75-minute talk, and a committee scoring you with a rubric.">
+  <h2>Postdoc is a coffee chat. Tenure-track is a <span class="pill">formal courtship</span>.</h2>
+  <div style="display:flex;flex-direction:column;gap:34px">
+    <div class="flow" style="align-items:center"><div style="width:250px;flex:none"><h3>Postdoc</h3><p class="muted" style="font-size:22px">The PI decides</p></div>
+      <div class="blk c-gray card" style="flex:.55"><h3>Apply</h3></div>
+      <div class="arrow"><svg width="54" height="44" viewBox="0 0 54 44"><path d="M4 14 h26 v-10 l20 18 l-20 18 v-10 h-26 z" fill="#FFA000" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/></svg></div>
+      <div class="blk c-blue studs card" style="flex:2"><h3 class="st-s">Short calls</h3><p style="color:#FFFFFF;font-weight:800">Purdue: 20 min on Teams · CMU: 15 min, then 30 min</p></div>
+      <div class="arrow"><svg width="54" height="44" viewBox="0 0 54 44"><path d="M4 14 h26 v-10 l20 18 l-20 18 v-10 h-26 z" fill="#FFA000" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/></svg></div>
+      <div class="blk c-green studs card" style="flex:.55"><h3 class="st-s">Offer</h3></div></div>
+    <div class="flow step" style="align-items:center"><div style="width:250px;flex:none"><h3>Tenure-track</h3><p class="muted" style="font-size:22px">Committee + rubric</p></div>
+      <div class="blk c-gray card" style="flex:.55"><h3>Apply</h3></div>
+      <div class="arrow"><svg width="54" height="44" viewBox="0 0 54 44"><path d="M4 14 h26 v-10 l20 18 l-20 18 v-10 h-26 z" fill="#FFA000" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/></svg></div>
+      <div class="blk c-red studs card" style="flex:1"><h3 class="st-s">Zoom round</h3><p style="color:#FFFFFF;font-weight:800">25 to 45 min</p></div>
+      <div class="arrow"><svg width="54" height="44" viewBox="0 0 54 44"><path d="M4 14 h26 v-10 l20 18 l-20 18 v-10 h-26 z" fill="#FFA000" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/></svg></div>
+      <div class="blk c-red studs card" style="flex:1"><h3 class="st-s">Campus visit</h3><p style="color:#FFFFFF;font-weight:800">2 days · 75-min talk</p></div>
+      <div class="arrow"><svg width="54" height="44" viewBox="0 0 54 44"><path d="M4 14 h26 v-10 l20 18 l-20 18 v-10 h-26 z" fill="#FFA000" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/></svg></div>
+      <div class="blk c-green studs card" style="flex:.55"><h3 class="st-s">Offer</h3></div></div>
+  </div>
+</section>
+
+<!-- 13 PROFILE QUIZ -->
+<section class="scene" data-world="WORLD 3 · FACULTY CASTLE" data-loot="Rubric lens|Preferred qualifications are how they really choose.|lens" data-notes="Read the profile. Committees score with a rubric. Vote: which part of the job ad actually decides who moves on? ... Preferred. Required gets you into the pool, and almost everyone meets it. Preferred describes the person they hope to hire. Answer each preferred item with evidence in your letter. I personalize every cover letter, and adjust my CV a little for each job.">
+  <h2>Read their profile: which part <span class="pill">really decides</span>?</h2>
+  <div class="row" style="gap:50px;align-items:flex-start">
+    <div class="win" style="width:700px"><div class="hd blk c-gray"><span class="t">Assistant Professor, Learning Design</span></div>
+      <div class="bd" style="gap:12px">
+        <span class="chip" style="align-self:flex-start">REQUIRED</span>
+        <i style="display:block;height:16px;width:90%;background:#E3E6EC;border-radius:8px"></i><i style="display:block;height:16px;width:74%;background:#E3E6EC;border-radius:8px"></i><i style="display:block;height:16px;width:84%;background:#E3E6EC;border-radius:8px"></i>
+        <span class="chip y" style="align-self:flex-start;margin-top:10px">PREFERRED</span>
+        <i style="display:block;height:16px;width:88%;background:#FFE08A;border-radius:8px"></i><i style="display:block;height:16px;width:70%;background:#FFE08A;border-radius:8px"></i><i style="display:block;height:16px;width:92%;background:#FFE08A;border-radius:8px"></i><i style="display:block;height:16px;width:62%;background:#FFE08A;border-radius:8px"></i>
+      </div></div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:24px">
+      <div class="quiz" style="flex-direction:column">
+        <button class="choice blk c-white"><span class="k blk c-blue"><span class="st-s">A</span></span><span class="txt">Required qualifications</span></button>
+        <button class="choice blk c-white" data-right><span class="k blk c-blue"><span class="st-s">B</span></span><span class="txt">Preferred qualifications</span></button>
+      </div>
+      <div class="after blk c-white" style="padding:22px 26px"><p style="color:var(--ink);font-weight:700"><b>Required</b> gets you in the pool. <b>Preferred</b> is the person they hope to hire. Answer each one with evidence, and tailor every letter.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 PACKETS -->
+<section class="scene" data-world="WORLD 3 · FACULTY CASTLE" data-notes="Every date wants something different. South Alabama: transcripts, and no teaching statement. UT Austin Ed Psych: a teaching and mentoring statement plus representative publications. Maryland: a one-page teaching philosophy, a sample syllabus, and three writing samples. UNC Charlotte: a foreign-collaboration disclosure. Johns Hopkins: one combined research and teaching statement. Augusta: everything in one document. And in Florida, materials can become public record.">
+  <h2>Every date wants a <span class="pill">different message</span></h2>
+  <p>Almost everyone: cover letter · CV · references. Click a school to flip it.</p>
+  <div class="flips">
+    <div class="flip"><div class="in"><div class="f blk c-white"><h3>South Alabama</h3><span class="chip y" style="align-self:flex-start">TAP TO FLIP</span></div><div class="b blk c-blue studs"><h3 class="st-s">South Alabama</h3><p style="color:#FFF;font-weight:800">Transcripts · no teaching statement</p></div></div></div>
+    <div class="flip"><div class="in"><div class="f blk c-white"><h3>UT Austin, Ed Psych</h3><span class="chip y" style="align-self:flex-start">TAP TO FLIP</span></div><div class="b blk c-blue studs"><h3 class="st-s">UT Austin, Ed Psych</h3><p style="color:#FFF;font-weight:800">Teaching &amp; mentoring statement · representative publications</p></div></div></div>
+    <div class="flip"><div class="in"><div class="f blk c-white"><h3>Maryland, SLA</h3><span class="chip y" style="align-self:flex-start">TAP TO FLIP</span></div><div class="b blk c-blue studs"><h3 class="st-s">Maryland, SLA</h3><p style="color:#FFF;font-weight:800">1-page teaching philosophy · sample syllabus · 3 writing samples</p></div></div></div>
+    <div class="flip"><div class="in"><div class="f blk c-white"><h3>UNC Charlotte</h3><span class="chip y" style="align-self:flex-start">TAP TO FLIP</span></div><div class="b blk c-blue studs"><h3 class="st-s">UNC Charlotte</h3><p style="color:#FFF;font-weight:800">Foreign-collaboration disclosure</p></div></div></div>
+    <div class="flip"><div class="in"><div class="f blk c-white"><h3>Johns Hopkins</h3><span class="chip y" style="align-self:flex-start">TAP TO FLIP</span></div><div class="b blk c-blue studs"><h3 class="st-s">Johns Hopkins</h3><p style="color:#FFF;font-weight:800">One combined research and teaching statement</p></div></div></div>
+    <div class="flip"><div class="in"><div class="f blk c-white"><h3>Augusta</h3><span class="chip y" style="align-self:flex-start">TAP TO FLIP</span></div><div class="b blk c-blue studs"><h3 class="st-s">Augusta</h3><p style="color:#FFF;font-weight:800">Everything merged into one document</p></div></div></div>
+  </div>
+</section>
+
+<!-- 15 INVITES -->
+<section class="scene" data-world="WORLD 3 · FACULTY CASTLE" data-notes="These are real invitations I got, with contact details cropped out. Postdoc invites are just calendar entries: time, length, platform. Faculty ones tell you more. Alabama said exactly what we would discuss: research, teaching, and service. UNR: a first round of about 25 minutes. Valdosta: a video round, then three finalists on campus. Read every word; it is often the only prep guide you get.">
+  <h2>Read the invite closely: it says <span class="pill">what to prepare</span></h2>
+  <div class="row" style="gap:50px">
+    <div style="width:700px;display:flex;flex-direction:column;gap:22px">
+      <span class="chip g" style="align-self:flex-start">POSTDOC</span>
+      <div class="shot blk c-white"><img src="img/purdue.png" alt="Purdue postdoc interview calendar invitation: Monday May 4, 2026, 10:00 to 10:20, Microsoft Teams"><p class="cap step">Purdue: 20 min on Teams, nothing to prepare listed</p></div>
+      <div class="shot blk c-white"><img src="img/cmu.png" alt="Carnegie Mellon PLUS postdoc interview invitation, April 27, 2026, 12:30 to 1:00"><p class="cap step">CMU: a 15-min meeting first, then this 30-min interview</p></div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:18px">
+      <span class="chip y" style="align-self:flex-start">TENURE-TRACK</span>
+      <div class="shot blk c-white"><img src="img/alabama.png" alt="University of Alabama invitation to a 30-minute Zoom conversation about research, teaching, and service" style="height:180px;object-fit:cover;object-position:top"><p class="cap step">Alabama: 30 min on research, teaching, and service</p></div>
+      <div class="shot blk c-white"><img src="img/unr.png" alt="University of Nevada, Reno invitation to a first-round Zoom interview of about 25 minutes" style="height:110px;object-fit:cover;object-position:top"><p class="cap step">UNR: a first round of about 25 min</p></div>
+      <div class="shot blk c-white"><img src="img/vsu.png" alt="Valdosta State invitation: application advanced to video interviews before a campus final round" style="height:110px;object-fit:cover;object-position:top"><p class="cap step">VSU: video round, then three finalists on campus</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 FIRST DATE -->
+<section class="scene" data-world="WORLD 3 · FACULTY CASTLE" data-loot="Six-block script|Why here, research, funding, teaching, mentoring, service, your question.|scroll" data-notes="The first date. I have interviewed with R1, R2, and R3 schools, and the questions are very similar. Let me play a sped-up 30-minute date. Why here, why you fit, how you will contribute. Your research and how you will grow it. Often funding; research-heavy R1s care a lot about your network and resources. Teaching: online teaching, AI in your courses, diverse students. Mentorship. Service. Then your question. For tenure-track, questions are fixed for fairness, so an extra follow-up usually means interest.">
+  <h2>First date: a <span class="pill">30-minute</span> Zoom, sped up</h2>
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div class="blk c-green studs" id="dateBtn" style="padding:14px 34px;cursor:pointer;font-size:30px;font-weight:900"><span class="st-s">START THE DATE ▶</span></div>
+    <div class="blk c-white" style="padding:12px 24px;font-size:30px;font-weight:900" id="clock">00:00 / 30:00</div>
+  </div>
+  <div class="timer" id="timer">
+    <div class="blk c-gray" style="flex:5">Why here<small>fit · contribution</small></div>
+    <div class="blk c-gray" style="flex:6">Research<small>your agenda there</small></div>
+    <div class="blk c-gray" style="flex:4">Funding<small>grants · network</small></div>
+    <div class="blk c-gray" style="flex:6">Teaching<small>online · AI · students</small></div>
+    <div class="blk c-gray" style="flex:3">Mentoring<small>advising</small></div>
+    <div class="blk c-gray" style="flex:3">Service<small>past · future</small></div>
+    <div class="blk c-gray" style="flex:3">You ask<small>your question</small></div>
+  </div>
+  <div class="row step" style="gap:16px;flex-wrap:wrap"><span class="chip y">Extra follow-up question = interest</span><span class="chip">Research-heavy R1: funding matters a lot</span><span class="chip">Some departments mainly want great teaching</span></div>
+</section>
+
+<!-- 17 SECOND DATE -->
+<section class="scene" data-world="WORLD 3 · FACULTY CASTLE" data-loot="Job talk|Research 20 · Q&amp;A 15 · Teaching 20 · Q&amp;A 15.|sword" data-notes="The second date: my first campus visit. I flew in through Atlanta and landed around 6:20 in the evening, then dinner with faculty. The next day: the department head, the search committee, then a 75-minute recorded talk for about 12 to 20 faculty: twenty minutes on research, fifteen of questions, twenty on teaching, fifteen of questions. Then a two-hour lunch, the dean, a tour, and HR. Every meal and car ride is part of the interview. And I had presented at AECT in Chicago the week before.">
+  <h2>Second date: <span class="pill">nine meetings</span> in about 21 hours</h2>
+  <div class="tl">
+    <div class="stop"><div class="track"><div class="dot blk c-gray"></div><div class="line"></div></div><p class="yr" style="font-size:28px">Day 1, 6:20 pm</p><p class="det">Land via Atlanta</p></div>
+    <div class="stop"><div class="track"><div class="dot blk c-gray"></div><div class="line"></div></div><p class="yr" style="font-size:28px">Evening</p><p class="det">Dinner with faculty</p></div>
+    <div class="stop"><div class="track"><div class="dot blk c-gray"></div><div class="line"></div></div><p class="yr" style="font-size:28px">Day 2, 9:00</p><p class="det">Head, then committee</p></div>
+    <div class="stop"><div class="track"><div class="dot blk c-red"></div><div class="line"></div></div><p class="yr" style="font-size:28px;color:var(--red2)">10:45</p><p class="det">75-min recorded talk</p></div>
+    <div class="stop"><div class="track"><div class="dot blk c-gray"></div><div class="line"></div></div><p class="yr" style="font-size:28px">Noon</p><p class="det">Lunch, 2 hours</p></div>
+    <div class="stop"><div class="track"><div class="dot blk c-gray"></div></div><p class="yr" style="font-size:28px">Afternoon</p><p class="det">Dean, tour, HR</p></div>
+  </div>
+  <div class="step" style="display:flex;flex-direction:column;gap:12px">
+    <p class="tag" style="color:var(--red2)">The 75-minute talk · 12 to 20 faculty · recorded</p>
+    <div class="timer" style="height:110px"><div class="blk c-red studs" style="flex:20"><span class="st-s">Research</span><small style="color:#FFF">20 min</small></div><div class="blk c-gray" style="flex:15">Q&amp;A<small>15 min</small></div><div class="blk c-blue studs" style="flex:20"><span class="st-s">Teaching</span><small style="color:#FFF">20 min</small></div><div class="blk c-gray" style="flex:15">Q&amp;A<small>15 min</small></div></div>
+  </div>
+  <p class="step" style="font-size:30px;font-weight:900;color:var(--ink)">Every meal and car ride is part of the date.</p>
+</section>
+
+<!-- 18 STRATEGY W3 -->
+<style>.w3 .qitem h3{font-size:28px}.w3 .qitem p{font-size:22px}</style>
+<section class="scene" data-world="WORLD 3 · STRATEGY GUIDE" data-loot="World 3 strategy guide|Kit, rubric, stories, rehearsal, thank-yous.|map" data-notes="Strategy guide for world three, the part I would have loved to have. Materials: build a reusable core by summer, then for each job write one paragraph per preferred qualification, and keep one tracker. Check whether materials become public record. First date: prepare a two-minute answer with a real story for each of the six blocks, study their course catalog and faculty, and bring two questions. Practice on Zoom and record yourself; Purdue's Big Interview helps. Send a short, specific thank-you within a day. Second date: run your job talk twice for a friendly audience, prepare small talk for every meal, and plan recovery time around conferences.">
+  <div class="row w3" style="gap:28px;align-items:flex-start">
+    <div class="win" style="flex:1"><div class="hd blk c-blue studs"><span class="t st-s">THE MESSAGE · MATERIALS</span></div>
+      <div class="bd" style="gap:18px">
+        <div class="qitem step"><div class="qbox"></div><div><h3>Build the core by summer</h3><p>CV, research and teaching statements, references.</p></div></div>
+        <div class="qitem step"><div class="qbox"></div><div><h3>One paragraph per preferred item</h3><p>Evidence for each. Tailor every letter.</p></div></div>
+        <div class="qitem step"><div class="qbox"></div><div><h3>Keep one tracker</h3><p>ID, deadline, materials, references, status.</p></div></div>
+      </div></div>
+    <div class="win" style="flex:1"><div class="hd blk c-red studs"><span class="t st-s">FIRST DATE · ZOOM</span></div>
+      <div class="bd" style="gap:18px">
+        <div class="qitem step"><div class="qbox"></div><div><h3>A 2-minute story per block</h3><p>Six blocks, one real example each.</p></div></div>
+        <div class="qitem step"><div class="qbox"></div><div><h3>Study their catalog</h3><p>Name courses you could teach and people to work with.</p></div></div>
+        <div class="qitem step"><div class="qbox"></div><div><h3>Rehearse on camera</h3><p>Record yourself. Thank-you email within a day.</p></div></div>
+      </div></div>
+    <div class="win" style="flex:1"><div class="hd blk c-yel studs"><span class="t st-s">SECOND DATE · CAMPUS</span></div>
+      <div class="bd" style="gap:18px">
+        <div class="qitem step"><div class="qbox"></div><div><h3>Run the talk twice</h3><p>For a friendly audience, then fix what confused them.</p></div></div>
+        <div class="qitem step"><div class="qbox"></div><div><h3>Prep for every meal</h3><p>Small talk and questions about students and life there.</p></div></div>
+        <div class="qitem step"><div class="qbox"></div><div><h3>Plan recovery time</h3><p>Visits stack up with conferences and deadlines.</p></div></div>
+      </div></div>
+  </div>
+</section>
+
+<!-- 19 DRAGON -->
+<section class="scene" data-world="SIDE QUEST · VISA GATE" data-loot="Written promise|Ask for early H-1B filing, and get it in writing.|shield" data-notes="The final boss for international players. Schools cannot ask openly, but every one of them considers it. Scenario: a school says, we will file your H-1B near the end of your OPT. What do you do? ... B. With a one-year OPT, waiting is risky. H-1B rules changed several times in 2025 and 2026. Ask them to file early and put it in the offer letter, or at least an email.">
+  <div class="boss" id="boss3">
+    <div class="bossart"><div class="sun" style="background:repeating-conic-gradient(from 0deg,#EBD0FF 0 12deg,#FFFFFF 12deg 24deg)"></div>
+      <svg width="250" height="220" viewBox="0 0 300 260" aria-label="Boss: a blocky dragon carrying paperwork">
+        <g stroke="#1E2228" stroke-width="7" stroke-linejoin="round">
+          <polygon points="110,120 50,30 160,92" fill="#D9A2FF"/><polygon points="170,108 196,18 222,108" fill="#E282FF"/>
+          <rect x="40" y="110" width="200" height="120" rx="20" fill="#7814E6"/>
+          <rect x="200" y="70" width="80" height="70" rx="14" fill="#7814E6"/>
+          <rect x="60" y="230" width="34" height="24" rx="5" fill="#7814E6"/><rect x="176" y="230" width="34" height="24" rx="5" fill="#7814E6"/>
+          <rect x="72" y="150" width="104" height="66" rx="8" fill="#FFFFFF" transform="rotate(-6 124 183)"/>
+        </g>
+        <rect x="236" y="88" width="16" height="16" fill="#FFFFFF" stroke="#1E2228" stroke-width="4"/><rect x="243" y="94" width="7" height="7" fill="#1E2228"/>
+        <path d="M280 96 q18 -6 22 -24" stroke="#FFA000" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <g transform="rotate(-6 124 183)"><rect x="86" y="164" width="60" height="8" rx="3" fill="#C9D0DB"/><rect x="86" y="180" width="74" height="8" rx="3" fill="#C9D0DB"/><rect x="86" y="196" width="40" height="8" rx="3" fill="#EF2030"/></g>
+      </svg></div>
+    <div class="hpwrap">
+      <span class="chip" style="align-self:flex-start;background:linear-gradient(180deg,var(--pur1),var(--pur2));--o:var(--purO);color:#FFF"><span class="st-s">FINAL BOSS · INTERNATIONAL PLAYERS</span></span>
+      <p class="bossname">The Visa Dragon</p>
+      <div class="hp"><div class="fill"></div><div class="lbl">HP</div></div>
+      <div class="stamp blk c-green"><span class="st-s">SHIELDED!</span></div>
+    </div>
+  </div>
+  <p style="font-size:28px;color:var(--ink)">The school says: <b>“We’ll file your H-1B near the end of your OPT.”</b> Your move?</p>
+  <div class="quiz" data-boss="boss3">
+    <button class="choice blk c-white"><span class="k blk c-blue"><span class="st-s">A</span></span><span class="txt">Say thanks and wait</span></button>
+    <button class="choice blk c-white" data-right><span class="k blk c-blue"><span class="st-s">B</span></span><span class="txt">Ask them to file early, in writing</span></button>
+  </div>
+  <div class="after blk c-yel studs" style="padding:18px 26px;gap:18px;align-items:center"><span class="st-s" style="font-size:26px;font-weight:900;flex:none">WHY</span><p style="color:var(--ink);font-weight:800">With one year of OPT, waiting is risky. H-1B rules changed several times in 2025 and 2026.</p></div>
+</section>
+
+<!-- 20 STRATEGY VISA -->
+<section class="scene" data-world="SIDE QUEST · STRATEGY GUIDE" data-loot="Visa strategy guide|Self-petition early, know the type, file early, get it in writing.|shield" data-notes="Visa strategy guide. One: if you can, start your own path early, like the EB-2 National Interest Waiver or EB-1A. Both let you petition for yourself without an employer, and a case in motion makes you an easier hire. Two: know the visa type. Many postdocs are on J-1, and some positions do not sponsor; if J-1, ask whether the two-year home residency requirement applies. Three: if a school promises sponsorship, ask for an early filing date in writing. Four, good to know: universities are cap-exempt, so no H-1B lottery; per USCIS guidance, F-1 to H-1B inside the U.S. is not subject to the 100,000 dollar fee, though this is still in court; and faculty green cards through special handling must be filed within 18 months of the offer. I am not a lawyer. Check with ISS; Purdue's Future Faculty Boot Camp has a visa session with ISS.">
+  <div class="win">
+    <div class="hd blk c-pur studs" style="padding:18px 28px"><span class="t st-s" style="font-size:34px">STRATEGY GUIDE · VISA GATE</span><span class="chip y" style="margin-left:auto">For international players</span></div>
+    <div class="bd" style="display:grid;grid-template-columns:1fr 1fr;gap:48px 64px;padding:48px 52px">
+      <div class="qitem step"><div class="qbox"></div><div><h3>Self-petition early</h3><p>NIW or EB-1A need no employer. A case in motion makes you an easier hire.</p></div></div>
+      <div class="qitem step"><div class="qbox"></div><div><h3>Know the visa type</h3><p>Postdocs are often J-1; some roles don’t sponsor. On J-1, ask about the 2-year home rule.</p></div></div>
+      <div class="qitem step"><div class="qbox"></div><div><h3>File early, in writing</h3><p>Ask for the H-1B filing date in the offer letter, or at least an email.</p></div></div>
+      <div class="qitem step"><div class="qbox"></div><div><h3>Know the good news</h3><p>Universities: no H-1B lottery. F-1 → H-1B in the U.S.: no $100k fee (USCIS guidance). Faculty green card: file within 18 months of the offer.</p></div></div>
+    </div>
+  </div>
+  <p class="muted" style="font-size:20px">Not legal advice. Rules changed often in 2025 and 2026; confirm with ISS.</p>
+</section>
+
+<!-- 21 PARTY -->
+<section class="scene" data-world="SIDE QUEST · YOUR PARTY" data-loot="Full party|Mentors, peers, and Purdue offices.|star" data-notes="Nobody beats this game solo. Build a party. Mentors to read your materials; my most useful fix came from my advisor. Peers for mock interviews and to listen to your job talk. And Purdue has the guild hall: the Future Faculty Boot Camp, two days of workshops including visas with ISS; CCO PhD career planning, which reviews tenure-track packets, plus Big Interview for practice anytime; Postdoc Power Sessions to present your research for feedback; and ISS for every visa question.">
+  <h2>Don’t play solo: <span class="pill">build your party</span></h2>
+  <div class="grid3p" style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
+    <div class="win step"><div class="hd blk c-green studs"><span class="t st-s">HEALER</span></div><div class="bd"><h3>Mentors</h3><p>Read every document</p></div></div>
+    <div class="win step"><div class="hd blk c-green studs"><span class="t st-s">SPARRING</span></div><div class="bd"><h3>Peers</h3><p>Mock interviews, practice talks</p></div></div>
+    <div class="win step"><div class="hd blk c-yel studs"><span class="t st-s">TRAINER</span></div><div class="bd"><h3>Future Faculty Boot Camp</h3><p>Two days, including visas</p></div></div>
+    <div class="win step"><div class="hd blk c-blue studs"><span class="t st-s">COACH</span></div><div class="bd"><h3>CCO + Big Interview</h3><p>Packet review, practice anytime</p></div></div>
+    <div class="win step"><div class="hd blk c-blue studs"><span class="t st-s">ARENA</span></div><div class="bd"><h3>Postdoc Power Session</h3><p>Present research for feedback</p></div></div>
+    <div class="win step"><div class="hd blk c-pur studs"><span class="t st-s">GATEKEEPER</span></div><div class="bd"><h3>ISS</h3><p>Every visa question</p></div></div>
+  </div>
+</section>
+
+<!-- 22 HP -->
+<section class="scene" data-world="SIDE QUEST · YOUR HP" data-loot="Health potions|Fixed application blocks, a tracker, rest, real support.|potion" data-notes="And watch your HP. Nobody can job search full-time. Applications happen on top of a full-time postdoc or a dissertation. Weeks of silence drain you. Deadlines, conferences, and interviews land in the same weeks. I felt the anxiety, especially in run one. What refills HP: fixed application blocks instead of every evening, a tracker so nothing lives only in your head, real rest, and real support. CAPS for students, with a 24-hour line. Postdocs can use free counseling visits at the Center for Healthy Living.">
+  <h2>Watch your HP: <span class="pill">anxiety</span> is part of the game</h2>
+  <div class="bighp"><div class="fill" id="hpFill"></div><div class="lbl" id="hpLab">HP 100 / 100</div></div>
+  <div class="row" style="gap:22px">
+    <div class="blk c-white card step hpdmg" data-hp="-25" style="flex:1"><span class="chip" style="align-self:flex-start;background:linear-gradient(180deg,var(--red1),var(--red2));--o:var(--redO);color:#FFF"><span class="st-s">−25</span></span><h3>A full-time job on the side</h3></div>
+    <div class="blk c-white card step hpdmg" data-hp="-30" style="flex:1"><span class="chip" style="align-self:flex-start;background:linear-gradient(180deg,var(--red1),var(--red2));--o:var(--redO);color:#FFF"><span class="st-s">−30</span></span><h3>Weeks of silence</h3></div>
+    <div class="blk c-white card step hpdmg" data-hp="-25" style="flex:1"><span class="chip" style="align-self:flex-start;background:linear-gradient(180deg,var(--red1),var(--red2));--o:var(--redO);color:#FFF"><span class="st-s">−25</span></span><h3>Everything due the same week</h3></div>
+  </div>
+  <div class="row" style="gap:22px">
+    <div class="blk c-white card step hpdmg" data-hp="20" style="flex:1"><span class="chip g" style="align-self:flex-start">+20</span><h3>Fixed application blocks</h3></div>
+    <div class="blk c-white card step hpdmg" data-hp="20" style="flex:1"><span class="chip g" style="align-self:flex-start">+20</span><h3>A tracker, not your head</h3></div>
+    <div class="blk c-white card step hpdmg" data-hp="40" style="flex:1"><span class="chip g" style="align-self:flex-start">+40</span><h3>Rest and real support</h3></div>
+  </div>
+  <p class="step" style="font-size:22px">CAPS (students): 24-hour line (765) 494-6995 · Postdocs: free counseling visits at the Center for Healthy Living</p>
+</section>
+
+<!-- 23 SPEEDRUN CALENDAR -->
+<section class="scene" data-world="STRATEGY · SPEEDRUN ROUTE" data-loot="Speedrun route|Spring draft, summer kit, fall apply, winter visits.|clock" data-notes="If you want one plan to take home, here is the speedrun route for one academic year. Spring: draft your statements, get a firm defense date, and start your visa path if you are international. Summer: finish the core kit and your website, and set LinkedIn and job-board alerts. September to December: postings open and deadlines land; in my search most fell between mid-October and early December, and first-round Zooms started in October. Winter into spring: campus visits and offers; my first campus visit came in November. Throughout: a tracker, mentors reading drafts, and HP breaks.">
+  <h2>The speedrun route: one year, <span class="pill">four seasons</span></h2>
+  <div class="row" style="gap:24px;align-items:stretch">
+    <div class="win step" style="flex:1"><div class="hd blk c-green studs"><span class="t st-s">SPRING</span></div><div class="bd"><h3>Draft</h3><p>Statements · firm defense date · start a visa path</p></div></div>
+    <div class="win step" style="flex:1"><div class="hd blk c-yel studs"><span class="t st-s">SUMMER</span></div><div class="bd"><h3>Build</h3><p>Finish the core kit · website · set job alerts</p></div></div>
+    <div class="win step" style="flex:1"><div class="hd blk c-red studs"><span class="t st-s">SEP → DEC</span></div><div class="bd"><h3>Apply</h3><p>Most of my deadlines: mid-Oct to early Dec · Zooms from October</p></div></div>
+    <div class="win step" style="flex:1"><div class="hd blk c-blue studs"><span class="t st-s">WINTER → SPRING</span></div><div class="bd"><h3>Visit</h3><p>Campus visits and offers · mine began in November</p></div></div>
+  </div>
+  <div class="blk c-white step" style="padding:18px 26px;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span class="chip y" style="flex:none">ALL YEAR</span><span class="chip">One tracker</span><span class="chip">Mentors read drafts</span><span class="chip g">HP breaks</span></div>
+</section>
+
+<!-- 24 SAVE -->
+<section class="scene" data-world="SAVE POINT" data-notes="Save point. Every item we collected today is a strategy. If you keep only three: have a date, both your defense date and your visa dates. Bring a party. And protect your HP: silence is not a verdict on you.">
+  <h2>Save point: every item is a <span class="pill">strategy</span></h2>
+  <div id="saveGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px"></div>
+  <div class="row" style="gap:24px">
+    <div class="blk c-yel studs card" style="flex:1"><span class="st-s tag" style="font-size:18px">KEEP 1</span><h3 class="st-s" style="font-size:34px">Have a date</h3><p style="color:#1E2228;font-weight:800">Defense date and visa dates, early</p></div>
+    <div class="blk c-yel studs card" style="flex:1"><span class="st-s tag" style="font-size:18px">KEEP 2</span><h3 class="st-s" style="font-size:34px">Bring a party</h3><p style="color:#1E2228;font-weight:800">Feedback, practice, Purdue resources</p></div>
+    <div class="blk c-yel studs card" style="flex:1"><span class="st-s tag" style="font-size:18px">KEEP 3</span><h3 class="st-s" style="font-size:34px">Protect your HP</h3><p style="color:#1E2228;font-weight:800">Silence is not a verdict on you</p></div>
+  </div>
+</section>
+
+<!-- 25 CONTINUE -->
+<section class="scene" data-world="CONTINUE?" data-notes="Thank you. Questions from the room and online are welcome. Repeat in-room questions into the microphone for online attendees.">
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:40px;text-align:center">
+    <div class="blk c-blue studs" style="padding:14px 40px"><span class="st" style="font-size:56px;font-weight:900">CONTINUE?</span></div>
+    <h1 style="max-width:1500px">Questions, stories, and <span class="pill">job-market worries</span></h1>
+    <p style="font-size:34px;font-weight:800">Belle Li · beeelle.com · LinkedIn</p>
+    <span class="chip y">RUN 2 STILL IN PROGRESS</span>
+  </div>
+</section>
+
+<div id="inv"><div class="win" id="invWin"><div class="hd blk c-yel studs"><span class="t st-s" style="font-size:32px">INVENTORY · YOUR STRATEGIES</span><span class="chip" style="margin-left:auto">L or Esc to close</span></div><div class="bd"><div id="invGrid"></div></div></div></div>
+<div id="toast" class="blk c-white"><span id="toastIcon"></span><div><p class="tt" style="color:var(--blue2)">ITEM UNLOCKED!</p><p class="nm" id="toastName"></p></div></div>
+<div id="notes"></div>
+<p id="help">← → MOVE · CLICK TO PLAY · N NOTES · L INVENTORY</p>
+</div></div>
+<div id="rotate" class="blk c-yel"><span style="color:#1E2228">Turn your phone sideways for a bigger view</span></div>
+<div id="mnav"><button id="mPrev" class="blk c-gray" aria-label="Previous"><span style="color:#1E2228">◀</span></button><button id="mNext" class="blk c-green studs" aria-label="Next"><span class="st-s">▶</span></button></div>
+
+<script>/*! Cuelume 0.2.10 | MIT License | Copyright (c) 2026 Daniel Belyi */
+var Cuelume=(()=>{var ye=Object.defineProperty;var Bt=Object.getOwnPropertyDescriptor;var Kt=Object.getOwnPropertyNames;var Ut=Object.prototype.hasOwnProperty;var Vt=(e,t)=>{for(var n in t)ye(e,n,{get:t[n],enumerable:!0})},Ht=(e,t,n,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let a of Kt(t))!Ut.call(e,a)&&a!==n&&ye(e,a,{get:()=>t[a],enumerable:!(r=Bt(t,a))||r.enumerable});return e};var Yt=e=>Ht(ye({},"__esModule",{value:!0}),e);var pn={};Vt(pn,{bind:()=>It,play:()=>_t,press:()=>Ot,release:()=>Qt,setEnabled:()=>Tt,setTheme:()=>ht,setVolume:()=>Et,sounds:()=>je,themes:()=>We,unlock:()=>At});var p=(e,t,n,r={})=>({kind:"tone",waveform:"sine",frequency:e*1.6,glideTo:e,glideTime:.018,attack:.001,decay:t,peak:n,...r}),h=[[1,1],[2.76,.3],[5.4,.1]],q=[[1,1],[3.99,.2]],jt=5e3,Wt=.003,Xt=.028,Zt=.75;function m(e,t,n,r,{from:a}={}){return r.filter(([o])=>e*o<=jt).map(([o,u],c)=>{let f=c===0?a:a??"normal";return{kind:"tone",waveform:"sine",frequency:e*o,attack:Wt,decay:Math.max(Xt,t/o**Zt),peak:n*u,...f?{from:f}:{}}})}var z=-3,w=(e,t,n={})=>({kind:"noise",filterType:"lowpass",filterFrequency:e,filterQ:z,attack:.001,decay:.0035,peak:t,...n}),O=(e,t,n={})=>({kind:"noise",filterType:"bandpass",filterFrequency:e,filterQ:8,attack:.001,decay:.0055,peak:t,...n}),$t=.675,F=(e,t,n={})=>[O(e,t,n),O(e*$t,t*.5,{filterQ:2,...n})],J=(e,t,n,r,a={})=>({kind:"noise",filterType:"bandpass",filterFrequency:e,glideTo:t,glideTime:n,filterQ:1.5,attack:.008,decay:n,peak:r,...a}),Q=(e,t,n,r={})=>({kind:"noise",filterType:"lowpass",filterFrequency:e,filterQ:.7,attack:.001,decay:t,peak:n,...r}),zt=[[1,1,1],[2,.9,.5],[3,1,.04],[4,.73,.056]],Jt=1.09,e0=.015,t0=.11;function T(e,t,n,{from:r}={}){let a=Math.min(t0,t/2);return zt.map(([o,u,c],f)=>{let s=f<2?r:r??"normal";return{note:!0,kind:"tone",waveform:"sine",frequency:e*o*Jt,glideTo:e*o,glideTime:e0,attack:a,decay:t*u,peak:n*c,...s?{from:s}:{}}})}var y=(e,t,n,r,a,o={})=>({kind:"tone",waveform:"sine",frequency:e,glideTo:t,glideTime:n,attack:.002,decay:r,peak:a,...o}),ke=(e,t,n,r={})=>y(e,e*1.5,.04,t,n,r),n0=(e,t,n,r={})=>y(e,e*1.5,.012,t,n,{attack:.001,...r});var A=(e,t,n={})=>({kind:"noise",filterType:"lowpass",filterFrequency:e,filterQ:.9,attack:.001,decay:.0032,peak:t,...n}),ee={pitch:.06,level:.1},D={pitch:0,level:.08},Ne={tap:{masterGain:.411,layers:[p(300,.0216,.06),ke(600,.0489,.014,{attack:.012}),p(600,.0165,.015,{from:"normal"}),p(150,.0389,.05,{from:"strong"})],vary:{pitch:.08,level:.1}},type:{masterGain:.383,layers:[p(415,.0151,.06),A(2500,.03,{from:"normal"}),p(208,.0278,.05,{from:"strong"})],vary:{pitch:.1,level:.2}},select:{masterGain:.214,layers:[n0(700,.0278,.05),A(3e3,.075,{from:"normal"}),ke(350,.0606,.03,{from:"strong"})],vary:{pitch:.03,level:.1}},toggle:{masterGain:.175,layers:[{kind:"noise",filterType:"lowpass",filterFrequency:900,filterQ:.9,attack:.001,decay:.00779,peak:.12},y(330,660,.06,.0791,.045,{attack:.003}),y(990,1485,.02,.045,.01,{from:"normal",attack:.03}),y(165,330,.06,.0969,.03,{from:"strong"})],vary:{pitch:.04,level:.1}},open:{masterGain:.221,layers:[y(220,520,.14,.0692,.04,{attack:.1}),y(330,780,.14,.0866,.012,{from:"normal",attack:.1}),y(110,260,.14,.0969,.03,{from:"strong",attack:.1})],vary:ee},close:{masterGain:.357,layers:[y(700,220,.07,.0905,.045,{attack:.004}),A(1200,.06,{from:"normal"}),y(350,110,.07,.121,.03,{from:"strong",attack:.004})],vary:ee},success:{masterGain:.52,layers:[y(523.25,783.99,.08,.323,.04,{attack:.003}),y(1046.5,1567.98,.08,.12,.01,{from:"normal",attack:.003}),y(261.63,392,.08,.391,.02,{from:"strong",attack:.003})],room:2,vary:D},error:{masterGain:.387,layers:[y(349.23,261.63,.14,.226,.045,{attack:.004}),A(900,.12,{from:"normal"}),p(147,.0556,.05,{from:"strong"})],vary:D},navigate:{masterGain:.554,layers:[y(300,1500,.09,.0943,.035,{attack:.01}),{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:1500,glideTo:3e3,glideTime:.09,filterQ:1,attack:.02,decay:.0778,peak:.05},y(150,600,.1,.125,.025,{from:"strong",attack:.01})],vary:ee},warning:{masterGain:.436,layers:[y(500,440,.05,.181,.045),A(1800,.09,{from:"normal"}),{from:"strong",kind:"tone",waveform:"sine",frequency:220,attack:.003,decay:.225,peak:.025}],vary:D},loading:{masterGain:.194,layers:[{kind:"noise",filterType:"lowpass",filterFrequency:900,filterQ:.7,attack:.35,decay:.727,peak:.03},y(400,600,.35,.953,.016,{attack:.35}),{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:1800,filterQ:1.5,attack:.35,decay:.749,peak:.004},{from:"strong",kind:"noise",filterType:"lowpass",filterFrequency:400,filterQ:.7,attack:.35,decay:.807,peak:.04}],vary:D},ready:{masterGain:.532,layers:[y(1400,700,.012,.0242,.03,{attack:.001}),y(392,587.33,.06,.288,.04,{attack:.012}),A(2e3,.03,{from:"normal"}),y(196,294,.08,.391,.02,{from:"strong",attack:.012})],room:2,vary:D},attention:{masterGain:.666,layers:[y(659.25,880,.14,.295,.035,{attack:.003}),A(2200,.12,{from:"normal"}),ke(329.63,.261,.02,{from:"strong"})],vary:D},count:{masterGain:.267,layers:[{stretch:!0,kind:"noise",filterType:"lowpass",filterFrequency:900,glideTo:1800,glideTime:.6,filterQ:.7,attack:.15,decay:.634,peak:.04},{...y(587.33,880,.6,.717,.02,{attack:.15}),stretch:!0},A(1600,.05,{from:"normal"}),{...y(293.66,440,.6,.717,.02,{attack:.15,from:"strong"}),stretch:!0}],vary:ee}};var Le={tap:{masterGain:.964,layers:[{kind:"noise",filterType:"bandpass",filterFrequency:2650,filterQ:1.5,attack:.001,decay:.00413,peak:.08},p(455,.0156,.02),{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:4600,filterQ:2,attack:.001,decay:.00222,peak:.05},{from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:215,filterQ:2,attack:.001,decay:.0216,peak:.3}],vary:{pitch:.02,level:.1}},type:{masterGain:.484,layers:[{kind:"noise",filterType:"bandpass",filterFrequency:3e3,filterQ:1.2,attack:.001,decay:.003,peak:.1},{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:2150,filterQ:5,attack:.001,decay:.00737,peak:.18},{kind:"noise",filterType:"bandpass",filterFrequency:750,filterQ:3,attack:.001,decay:.00898,peak:.22},{from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:330,filterQ:2.5,attack:.001,decay:.0173,peak:.3}],vary:{pitch:.05,level:.15}},select:{masterGain:.295,layers:[{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:3650,filterQ:3,attack:.001,decay:.00273,peak:.2},{kind:"noise",filterType:"bandpass",filterFrequency:1500,filterQ:8,attack:.001,decay:.00762,peak:.35},{kind:"tone",waveform:"sine",frequency:1480,attack:.001,decay:.0433,peak:.012},p(250,.0188,.025,{from:"strong"})]},toggle:{masterGain:.293,layers:[{kind:"noise",filterType:"bandpass",filterFrequency:1650,filterQ:2,attack:.001,decay:.00381,peak:.14},p(330,.0288,.04),{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:2650,filterQ:3,attack:.001,decay:.00553,peak:.18},{from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:250,filterQ:2,attack:.001,decay:.0259,peak:.3}]},open:{masterGain:.869,layers:[{kind:"noise",filterType:"bandpass",filterFrequency:2150,filterQ:3,attack:.001,decay:.00375,peak:.16},{kind:"noise",filterType:"bandpass",filterFrequency:1160,glideTo:2150,glideTime:.05,filterQ:2,attack:.02,decay:.031,peak:.08},{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:1330,filterQ:5,attack:.001,decay:.00763,peak:.14},{from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:290,filterQ:2,attack:.001,decay:.0265,peak:.25}]},close:{masterGain:.96,layers:[{kind:"noise",filterType:"bandpass",filterFrequency:2150,glideTo:1080,glideTime:.04,filterQ:2,attack:.015,decay:.0288,peak:.04},{kind:"noise",filterType:"bandpass",filterFrequency:1e3,filterQ:4,attack:.001,decay:.00898,peak:.22},{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:3300,filterQ:2,attack:.001,decay:.003,peak:.1},{from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:180,filterQ:2,attack:.001,decay:.0302,peak:.3}]},success:{masterGain:.662,layers:[w(2200,.05),...m(698.46,.121,.03,h),...m(1046.5,.149,.026,h),...m(1760,.106,.018,h),{from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:4150,filterQ:2,attack:.001,decay:.00324,peak:.06}]},error:{masterGain:.59,layers:[{kind:"noise",filterType:"bandpass",filterFrequency:430,filterQ:4,attack:.001,decay:.0173,peak:.3},...m(293.66,.0678,.045,h),...m(698.46,.0522,.02,h),{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:1830,filterQ:3,attack:.001,decay:.006,peak:.1},{from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:150,filterQ:2,attack:.001,decay:.0345,peak:.3}]},navigate:{masterGain:.804,layers:[{kind:"noise",filterType:"bandpass",filterFrequency:750,glideTo:1400,glideTime:.13,filterQ:1.8,attack:.05,decay:.096,peak:.1},{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:2500,filterQ:4,attack:.001,decay:.003,peak:.1},{from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:250,filterQ:1.5,attack:.04,decay:.109,peak:.12}]},warning:{masterGain:.484,layers:[w(2e3,.05),...m(587.33,.0922,.04,h),...m(880,.0969,.03,h),{from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:300,filterQ:2,attack:.001,decay:.0265,peak:.25}]},loading:{masterGain:.223,layers:[{kind:"noise",filterType:"bandpass",filterFrequency:500,filterQ:1,attack:.35,decay:.848,peak:.03},{kind:"tone",waveform:"sine",frequency:233.08,attack:.35,decay:.965,peak:.015},{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:1e3,filterQ:2,attack:.35,decay:.883,peak:.005},{from:"strong",kind:"noise",filterType:"lowpass",filterFrequency:250,filterQ:.7,attack:.35,decay:.807,peak:.04}]},ready:{masterGain:.546,layers:[w(2e3,.05),...m(523.25,.178,.05,h),...m(261.63,.242,.03,h,{from:"strong"})]},attention:{masterGain:.481,layers:[w(2500,.04),...m(880,.231,.04,h),...m(1318.51,.242,.03,h),{from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:300,filterQ:2,attack:.001,decay:.0265,peak:.25}]},count:{masterGain:.654,layers:[{stretch:!0,kind:"noise",filterType:"bandpass",filterFrequency:500,glideTo:900,glideTime:.6,filterQ:2,attack:.1,decay:.648,peak:.06},{stretch:!0,from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:1900,glideTo:3300,glideTime:.6,filterQ:4,attack:.1,decay:.606,peak:.03},{stretch:!0,from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:220,filterQ:2,attack:.1,decay:.5,peak:.1}],vary:{pitch:.03,level:.1}}};var Re=65.41,r0=82.41,De=110,B=196,Ie=220,Pe=261.63,a0=329.63,o0=392,xe=440,i0=523.25,Be=659.25,s0=880,Ke=4e3,G=4800,Ue=[0,4,9],K={pitch:0,level:.08},Ve={tap:{masterGain:.0431,layers:[...F(Ke,.53),...T(Re,1.36,.12),Q(200,.0472,.15,{from:"strong"})],release:F(G,.28,{from:"normal"}),walk:Ue,vary:K},type:{masterGain:.297,layers:[...F(4200,.25),p(305,.0288,.04),p(150,.0424,.03,{from:"strong"})],release:[O(4100,.08,{from:"normal"}),O(1e3,.06,{filterQ:2,from:"normal"}),p(414,.0216,.012,{from:"normal"})],vary:{pitch:.08,level:.15}},select:{masterGain:.442,layers:[...F(G,.12),p(700,.0196,.02),p(350,.0326,.02,{from:"strong"})],release:[O(G,.03,{from:"normal"})],vary:{pitch:.02,level:.1}},toggle:{masterGain:.0571,layers:[...F(Ke,.245),p(330,.0389,.05),...T(r0,.324,.06),p(165,.05,.05,{from:"strong"})],release:F(G,.1,{from:"normal"}),vary:K},open:{masterGain:.0857,layers:[...F(G,.15),p(440,.0363,.03),J(1600,3200,.035,.1),...T(De,.827,.08),Q(260,.039,.12,{from:"strong"})],release:[O(G,.05,{from:"normal"})],walk:Ue,vary:K},close:{masterGain:.099,layers:[...F(3200,.204),p(130.81,.0432,.06),J(1800,700,.04,.1,{from:"normal"}),...T(Re,.258,.08),Q(180,.0364,.2,{from:"strong"})],vary:K},success:{masterGain:.102,layers:[...T(Pe,1.47,.072),...T(o0,1.51,.06),...T(Be,1.36,.045),...T(Pe/2,1.64,.036,{from:"strong"})],room:2},error:{masterGain:.0708,layers:[...T(De,.487,.12),...T(i0,.461,.04),Q(200,.0545,.2,{attack:.01}),Q(120,.0727,.2,{from:"strong"})]},navigate:{masterGain:.837,layers:[...F(G,.15),J(600,1400,.0877,.12,{filterQ:1}),p(587.33,.0207,.015,{from:"normal"}),Q(300,.0487,.12,{from:"strong"})],vary:K},warning:{masterGain:.0716,layers:[...T(Ie,.905,.096),...T(a0,.84,.072),...T(Ie/2,1.01,.048,{from:"strong"})]},loading:{masterGain:.0661,layers:[{kind:"tone",waveform:"sine",frequency:B,attack:.35,decay:.889,peak:.05},{from:"normal",kind:"tone",waveform:"sine",frequency:B*2,attack:.35,decay:.9,peak:.01},{from:"strong",kind:"tone",waveform:"sine",frequency:B/2,attack:.35,decay:.969,peak:.03}]},ready:{masterGain:.0983,layers:[...T(B,1.78,.108),...T(B/2,1.98,.054,{from:"strong"})],room:2},attention:{masterGain:.125,layers:[...T(xe,2.34,.067),...T(Be,2.24,.048),...T(s0,1.89,.024),...T(xe/2,2.61,.034,{from:"strong"})]},count:{masterGain:.362,layers:[{stretch:!0,kind:"noise",filterType:"bandpass",filterFrequency:900,glideTo:1800,glideTime:.6,filterQ:2,attack:.15,decay:.568,peak:.08},{stretch:!0,kind:"noise",filterType:"lowpass",filterFrequency:200,glideTo:500,glideTime:.6,filterQ:.7,attack:.15,decay:.594,peak:.06},{stretch:!0,from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:2600,glideTo:3600,glideTime:.6,filterQ:4,attack:.15,decay:.587,peak:.02},{stretch:!0,from:"strong",kind:"noise",filterType:"lowpass",filterFrequency:150,glideTo:300,glideTime:.6,filterQ:.7,attack:.15,decay:.568,peak:.08}],vary:{pitch:.02,level:.1}}};var te={tap:{masterGain:.39,layers:[{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:4500,filterQ:1.2,attack:.001,decay:.00242,peak:.03},{kind:"tone",waveform:"sine",frequency:1174.66,attack:.001,decay:.18,peak:.0135},{kind:"tone",waveform:"sine",frequency:1180,attack:.001,decay:.164,peak:.008},{kind:"tone",waveform:"sine",frequency:3242,attack:.001,decay:.0827,peak:.0055},p(300,.0261,.02,{from:"normal"}),{from:"strong",kind:"tone",waveform:"sine",frequency:587.33,attack:.002,decay:.246,peak:.009},p(150,.0489,.014,{from:"strong"})],vary:{pitch:.012,level:.12}},type:{masterGain:.375,layers:[{kind:"noise",filterType:"bandpass",filterFrequency:3900,filterQ:.8,attack:.001,decay:.00517,peak:.08},{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:1550,filterQ:3.5,attack:.001,decay:.0144,peak:.22},{kind:"noise",filterType:"bandpass",filterFrequency:310,filterQ:2.5,attack:.002,decay:.0254,peak:.35},{from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:140,filterQ:2,attack:.002,decay:.037,peak:.45}],vary:{pitch:.07,level:.2}},select:{masterGain:.306,layers:[{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:2800,filterQ:2.2,attack:.001,decay:.00749,peak:.16},p(415,.0194,.03),p(208,.0313,.025,{from:"strong"})]},toggle:{masterGain:.24,layers:[{kind:"noise",filterType:"bandpass",filterFrequency:1830,filterQ:1.6,attack:.001,decay:.0156,peak:.12},p(330,.0339,.045),{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:3150,filterQ:1.6,attack:.001,decay:.0124,peak:.08},p(165,.0375,.025,{from:"strong"})]},open:{masterGain:.335,layers:[{kind:"noise",filterType:"bandpass",filterFrequency:600,glideTo:1500,glideTime:.1,filterQ:1.4,attack:.05,decay:.0558,peak:.168},{kind:"tone",waveform:"sine",frequency:659.25,attack:.05,decay:.165,peak:.015},{from:"normal",kind:"tone",waveform:"sine",frequency:1318.51,attack:.05,decay:.0883,peak:.005},{from:"strong",kind:"noise",filterType:"lowpass",filterFrequency:250,filterQ:.7,attack:.04,decay:.0779,peak:.12}]},close:{masterGain:.258,layers:[{kind:"noise",filterType:"bandpass",filterFrequency:1400,glideTo:540,glideTime:.07,filterQ:1.4,attack:.02,decay:.054,peak:.216},{kind:"tone",waveform:"sine",frequency:261.63,attack:.003,decay:.104,peak:.02},{from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:350,filterQ:2,attack:.001,decay:.0273,peak:.2},{from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:165,filterQ:2,attack:.001,decay:.0345,peak:.3}]},success:{masterGain:.566,layers:[w(1500,.04),...m(523.25,.333,.022,q),...m(783.99,.391,.02,q),...m(1318.51,.335,.014,q),...m(261.63,.469,.02,q,{from:"strong"})],room:2},error:{masterGain:.501,layers:[w(900,.05),...m(293.66,.138,.04,q),...m(698.46,.106,.018,q),{from:"strong",kind:"noise",filterType:"bandpass",filterFrequency:250,filterQ:1.5,attack:.001,decay:.0273,peak:.2}]},navigate:{masterGain:.322,layers:[{kind:"noise",filterType:"bandpass",filterFrequency:400,glideTo:1100,glideTime:.21,filterQ:1.2,attack:.12,decay:.111,peak:.18},{from:"normal",kind:"noise",filterType:"lowpass",filterFrequency:540,filterQ:.7,attack:.09,decay:.109,peak:.045},{from:"strong",kind:"noise",filterType:"lowpass",filterFrequency:230,filterQ:.7,attack:.1,decay:.144,peak:.1}]},warning:{masterGain:.437,layers:[w(1200,.04),...m(440,.163,.038,q),...m(659.25,.145,.03,q),...m(220,.261,.02,q,{from:"strong"})]},loading:{masterGain:.106,layers:[{kind:"tone",waveform:"sine",frequency:196,attack:.35,decay:.969,peak:.03},{kind:"tone",waveform:"sine",frequency:392,attack:.35,decay:.9,peak:.01},{from:"normal",kind:"noise",filterType:"lowpass",filterFrequency:500,filterQ:.7,attack:.35,decay:.844,peak:.006},{from:"strong",kind:"tone",waveform:"sine",frequency:98,attack:.35,decay:1.04,peak:.02}]},ready:{masterGain:.467,layers:[w(1500,.02),...m(392,.497,.026,h),{kind:"tone",waveform:"sine",frequency:393.2,attack:.003,decay:.462,peak:.012},...m(196,.612,.016,h,{from:"strong"})],room:2},attention:{masterGain:.551,layers:[w(2500,.02),...m(880,.599,.018,h),{kind:"tone",waveform:"sine",frequency:882,attack:.003,decay:.57,peak:.01},...m(1318.51,.559,.014,h),...m(440,.649,.012,h,{from:"strong"})]},count:{masterGain:.336,layers:[{stretch:!0,kind:"noise",filterType:"bandpass",filterFrequency:700,glideTo:1400,glideTime:.6,filterQ:1.2,attack:.15,decay:.611,peak:.05},{stretch:!0,kind:"tone",waveform:"sine",frequency:1046.5,attack:.15,decay:.721,peak:.012},{stretch:!0,from:"normal",kind:"noise",filterType:"bandpass",filterFrequency:2e3,glideTo:3200,glideTime:.6,filterQ:2,attack:.15,decay:.652,peak:.02},{stretch:!0,from:"strong",kind:"tone",waveform:"sine",frequency:261.63,attack:.15,decay:.758,peak:.015}],vary:{pitch:.02,level:.12}}},je=Object.keys(te),He={chime:"success",sparkle:"success",droplet:"close",bloom:"open",whisper:"select",tick:"select",press:"tap",release:"tap",page:"navigate",pulse:"tap",scan:"select",arrival:"navigate"},Ye=(e,t)=>Object.prototype.hasOwnProperty.call(e,t);function ne(e){return typeof e!="string"?null:Ye(te,e)?e:Ye(He,e)?He[e]:null}var re={default:te,mech:Le,bubble:Ne,press:Ve},We=Object.keys(re);function ge(e){return typeof e=="string"&&Object.prototype.hasOwnProperty.call(re,e)}var c0={pitch:1,level:1,length:1,bright:1,tail:1,sweep:1,time:1},l0=2500,ze={subtle:{level:.8,length:.85,bright:.75},normal:{},strong:{pitch:.98,level:1.08,length:1.2,bright:1.1}},Xe={subtle:0,normal:1,strong:2},Je={printable:{},space:{pitch:.86,level:1.08,length:1.15},delete:{pitch:.92,level:.9,bright:.8},enter:{pitch:.8,level:1.12,length:1.25}},et={mouse:{},touch:{pitch:.97,level:.92,bright:.45},pen:{pitch:1.02,bright:1.3},keyboard:{pitch:.94,length:.85,bright:.7}},f0=.05,u0=70,Ze=220,d0=new Set(["type","select","tap","toggle","navigate"]),p0=800,m0=300,y0=2e3,k0=new Set(["navigate","toggle","count"]);function tt(e,t){return e.filter(n=>Xe[t]>=Xe[n.from??"subtle"])}var ae=(e,t)=>Object.prototype.hasOwnProperty.call(e,t);function nt(e){return typeof e=="string"&&ae(ze,e)?e:"normal"}var oe=(e,t,n)=>Math.min(n,Math.max(t,e)),$e={forward:1,back:-1};function Te(e){let t={};if(!e)return t;let{direction:n,key:r,input:a,duration:o}=e;return typeof n=="string"&&ae($e,n)&&(t.direction=$e[n]),typeof r=="string"&&ae(Je,r)&&(t.key=r),typeof a=="string"&&ae(et,a)&&(t.input=a),typeof o=="number"&&Number.isFinite(o)&&(t.duration=oe(o,m0,y0)),t}function g0(e){let t=Math.min(1,Math.max(0,(Ze-e)/(Ze-u0)));return{level:1-.22*t,length:1-.25*t,bright:1-.2*t,tail:1-.8*t}}function rt(e,t,n,r){let a=[ze[n]];d0.has(e)&&a.push(g0(r)),e==="type"&&t.key&&a.push(Je[t.key]),e==="tap"&&t.input&&a.push(et[t.input]),e==="select"&&t.direction&&a.push({pitch:1+f0*t.direction}),e==="count"&&t.duration&&a.push({time:t.duration/p0}),k0.has(e)&&t.direction===-1&&a.push({sweep:-1});let o={...c0};for(let u of a)for(let c of Object.keys(u))o[c]*=u[c];return o}function at(e,t){let n=e.kind==="tone"?e.frequency:e.filterFrequency,r=t.level*(n>=l0?t.bright:1)*((e.offset??0)>0?t.tail:1);return{pitch:oe(t.pitch,.75,1.25),gain:oe(r,0,1.5),length:oe(t.length,.6,1.6)}}var T0=5.8,he=.7,ot=1025,h0=40,ve=2,E0=.015;function it(e,t){let n=e.currentTime;for(let{gain:r}of t.live)r.cancelScheduledValues(n),r.setValueAtTime(r.value,n),r.linearRampToValueAtTime(0,n+E0);t.live.clear()}var b0=1;function st(e){let t=e>>>0;return()=>{t=t+1831565813>>>0;let n=Math.imul(t^t>>>15,1|t);return n=n+Math.imul(n^n>>>7,61|n)^n,((n^n>>>14)>>>0)/2**32}}function v0(e){let t=st(b0);for(let n=0;n<e.length;n++)e[n]=2*t()-1}function ie(e,t){if(t.noise)return t.noise;let n=Math.max(1,Math.floor(ve*e.sampleRate));return t.noise=e.createBuffer(1,n,e.sampleRate),v0(t.noise.getChannelData(0)),t.noise}var be=.25,w0=.008,q0=3500,ct=.08,F0=60,S0=[3110,5639],Ee=48e3;function A0(e,t,n){let r=st(n),a=F0/20*Math.LN10,o=new Float32Array(Math.floor(be*Ee)),u=0;for(let f=0;f<o.length;f++){let s=f/Ee;o[f]=s<w0?0:(2*r()-1)*Math.exp(-a*s/be),u+=o[f]*o[f]}let c=1/Math.sqrt(u);for(let f=0;f<o.length;f++){let s=f/Ee*t,i=Math.floor(s),l=s-i;i<e.length&&(e[i]+=o[f]*c*(1-l)),i+1<e.length&&(e[i+1]+=o[f]*c*l)}}function _0(e,t){let n=e.sampleRate,r=Math.max(1,Math.floor(be*n)),a=e.createBuffer(2,r,n);S0.forEach((c,f)=>A0(a.getChannelData(f),n,c));let o=e.createConvolver();o.normalize=!1,o.buffer=a;let u=e.createBiquadFilter();return u.type="lowpass",u.frequency.value=q0,u.Q.value=z,u.connect(o).connect(t),u}function O0(e){let t=Math.abs(e)-he;if(t<=0)return e;let n=1-he;return Math.sign(e)*(he+t-t*t/(2*n))}function we(e){let t=e.createGain();t.gain.value=T0;let n=e.createWaveShaper();n.curve=Float32Array.from({length:ot},(a,o)=>O0(2*o/(ot-1)-1));let r=e.createBiquadFilter();return r.type="highpass",r.frequency.value=h0,r.Q.value=z,t.connect(r).connect(n).connect(e.destination),{output:t,room:_0(e,t),noise:null,live:new Set}}var qe=.05,Q0=60,G0=e=>e/(Q0/20*Math.LN10),lt=.01,M0=1;function ft(e,t,n,r){e.setValueAtTime(t,r),n.glideTo!==void 0&&e.exponentialRampToValueAtTime(n.glideTo,r+(n.glideTime??n.attack+n.decay))}function ut(e,t,n){e.setValueAtTime(0,n),e.linearRampToValueAtTime(t.peak,n+t.attack),e.setTargetAtTime(0,n+t.attack,G0(t.decay))}function C0(e,t,n,r){let a=e.createOscillator();a.type=n.waveform,ft(a.frequency,n.frequency,n,r),n.detune&&(a.detune.value=n.detune);let o=e.createGain();return ut(o.gain,n,r),a.connect(o).connect(t),a.start(r),a.stop(r+n.attack+n.decay+qe),a}function N0(e,t,n,r,a){let o=r.attack+r.decay+qe,u=e.createBufferSource();u.buffer=ie(e,t),u.loop=!0;let c=e.createBiquadFilter();c.type=r.filterType,ft(c.frequency,r.filterFrequency,r,a),r.filterQ!==void 0&&(c.Q.value=r.filterQ);let f=e.createGain();return ut(f.gain,r,a),u.connect(c).connect(f).connect(n),u.start(a,Math.random()*ve),u.stop(a+o),u}function L0(e){return Math.max(...e.map(t=>(t.offset??0)+t.attack+t.decay+qe))}var se=e=>1+(Math.random()*2-1)*e,R0={pitch:1,force:1},D0=.1,I0=.005,P0=.08,x0=.4,B0=.09;function K0(e,t,n,r,a){let o=at(e,t),u=e.kind==="tone"?r?se(I0):1:n.force,c=o.pitch*n.pitch*u*(e.note?a:1),f=e.peak*o.gain*n.force,s=e.stretch?t.time:1,i=e.decay*o.length*s*(r?se(D0):1),l=e.kind==="tone"?e.frequency:e.filterFrequency,[d,g]=t.sweep<0&&e.glideTo!==void 0?[e.glideTo,l]:[l,e.glideTo],k=g===void 0?void 0:g*c,v={offset:(e.offset??0)*t.time,attack:e.attack*s,glideTime:e.glideTime===void 0?void 0:e.glideTime*s};return e.kind==="tone"?{...e,...v,frequency:d*c,glideTo:k,peak:f,decay:i}:{...e,...v,filterFrequency:d*c,glideTo:k,peak:f,decay:i}}function U0({recipe:e,emphasis:t,shape:n,step:r},a){let o=[];a!=="release"&&o.push([e.layers,0]),a!=="press"&&e.release&&o.push([e.release,a==="both"?B0:0]);let u=2**((e.walk?.[r]??0)/12),{vary:c}=e,f=c?{pitch:se(c.pitch),force:se(c.level)}:R0;return o.flatMap(([s,i])=>tt(s,t).map(l=>{let d=K0(l,n,f,c,u);return{...d,offset:(d.offset??0)+i}}))}function dt(e,t,n,r,a,o,u){let{recipe:c,volume:f}=a,s=U0(a,o);if(s.length===0)return!1;let i=e.currentTime,l=t(),{output:d,room:g}=l,k=e.createGain();k.gain.value=c.masterGain*f,k.connect(d);let v=e.createGain();if(v.gain.value=ct*(c.room??1),k.connect(v).connect(g),l.live.add(k),o!=="release"){let b=n.get(r);b&&(b.gain.gain.setValueAtTime(b.gain.gain.value,i),b.gain.gain.exponentialRampToValueAtTime(1e-4,i+b.fade));let $=c.layers.some(xt=>xt.note)?x0:P0;n.set(r,{gain:k,fade:$})}let L=s.map(b=>{let $=i+lt+(b.offset??0);return b.kind==="tone"?C0(e,k,b,$):N0(e,l,k,b,$)}),R=!1,Z=()=>{R||(R=!0,n.get(r)?.gain===k&&n.delete(r),l.live.delete(k),k.disconnect(),v.disconnect(),u?.())},Pt=L.length;for(let b of L)b.onended=()=>{--Pt===0&&Z()};return setTimeout(Z,(lt+L0(s)+M0)*1e3),!0}var V0=1e3,E=null,M=null,Ae=new Map,S=null,ue=!0,Fe=1,kt="default";function gt(e,t){return typeof e=="number"&&Number.isFinite(e)?Math.min(1,Math.max(0,e)):t}function Tt(e){typeof e=="boolean"&&(ue=e,!e&&(fe(),U.clear(),Ae.clear(),S=null,E&&M&&it(E,M),E&&C===0&&Ft(E)))}function ht(e){ge(e)&&(kt=e)}function Et(e){Fe=gt(e,Fe)}function _e(){return typeof navigator<"u"&&navigator.userActivation?.hasBeenActive===!1}var bt=()=>typeof performance<"u"?performance.now():Date.now(),vt=["touchend","click","keydown","mousedown"],H0=1e3,ce=!1;function le(){if(!(ce||typeof window>"u")&&!(typeof window.addEventListener!="function"||typeof window.removeEventListener!="function")){ce=!0;for(let e of vt)window.addEventListener(e,wt,{capture:!0,passive:!0})}}function fe(){if(ce){ce=!1;for(let e of vt)window.removeEventListener(e,wt,!0)}}function wt(){if(!ue||_e())return;let e=Ge();e?de(e)?(fe(),qt(e)):Qe(e):fe()}function qt(e){let t=S;S=null,t&&ue&&e.state==="running"&&bt()-t.askedAt<=H0&&t.render(t.part)}var Y0=1e3,C=0,Y,V=!1;function Oe(e){clearTimeout(Y),Y=setTimeout(()=>Ft(e),Y0)}function Ft(e){if(clearTimeout(Y),V||C>0||e.state!=="running"||typeof e.suspend!="function")return;V=!0,Se++;let t=()=>{e===E&&(V=!1)};try{e.suspend().then(t,t)}catch{t()}}var j0=750,W0=.1,H,Se=0;function X0(e){if(H!==void 0)return;let t=e.currentTime,n=Se;H=setTimeout(()=>{H=void 0,!(e!==E||n!==Se||!de(e))&&e.currentTime-t<W0&&St(e)},j0)}function St(e){if(e===E&&(E=null,M=null,Ae.clear(),S=null,C=0,V=!1,clearTimeout(Y),clearTimeout(H),H=void 0,!(e.state==="closed"||typeof e.close!="function")))try{e.close().catch(()=>{})}catch{}}function pt(e,t,n,r,a){let o=()=>{e===E&&--C===0&&Oe(e)};X0(e),dt(e,t,Ae,n,r,a,o)&&(clearTimeout(Y),C++)}var de=e=>e.state==="running"&&!V;function Qe(e){try{return e.resume().then(()=>e.state!=="running"?!1:(fe(),qt(e),C===0&&Oe(e),!0),()=>!1)}catch{return Promise.resolve(!1)}}function At(){if(_e())return le(),Promise.resolve(!1);let e=Ge();if(!e)return Promise.resolve(!1);try{ie(e,M??(M=we(e)))}catch{}return de(e)?(C===0&&Oe(e),Promise.resolve(!0)):Qe(e).then(t=>(t||le(),t))}function Ge(){if(E?.state==="closed"&&St(E),E)return E;if(typeof window>"u")return null;let e=window.AudioContext??window.webkitAudioContext;if(!e)return null;try{E=new e}catch{return null}return E}var mt=new Map,yt=new Map,U=new Map;function Z0(e){let t=performance.now(),n=t-(mt.get(e)??-1/0);return mt.set(e,t),n}function _t(e="tap",t){j(e,t,Te(t))}function $0(e,t,n){let r=t.walk?.length??0,a=r>0&&n<V0?((yt.get(e)??-1)+1)%r:0;return yt.set(e,a),a}function Ot(e="tap",t){j(e,t,Te(t),"press")}function Qt(e="tap"){j(e,void 0,{},"release")}function j(e,t,n,r="both",a){let o=ne(e);if(!ue||!o)return;if(_e()){le();return}let u=a?`${o}:${a}`:o,c;if(r==="release"){let i=U.get(u);if(!i)return;U.delete(u),c=i}else{U.delete(u);let i=Fe*gt(t?.volume,1);if(i===0)return;let l=t?.theme,d=re[ge(l)?l:kt][o],g=nt(t?.emphasis),k=Z0(o);c={recipe:d,volume:i,emphasis:g,shape:rt(o,n,g,k),step:$0(o,d,k)},r==="press"&&U.set(u,c)}let f=Ge();if(!f)return;let s=()=>M??(M=we(f));de(f)?pt(f,s,o,c,r):(r!=="release"||!S?S={played:c,part:r,askedAt:bt(),render:i=>pt(f,s,o,c,i)}:S.played===c&&S.part==="press"&&(S.part="both"),Qe(f),le())}var z0=150,J0=4,en=new Set(["Enter"," "]),tn=40,nn=229,W={"data-cuelume-tap":"tap","data-cuelume-select":"select","data-cuelume-toggle":"toggle","data-cuelume-open":"open","data-cuelume-close":"close","data-cuelume-navigate":"navigate"},rn=Object.keys(W).map(e=>`[${e}]`).join(),Me=new WeakMap,Gt=new WeakSet,Mt={hover:-1/0,type:-1/0},pe=new WeakMap,I=null,Ct=new Set,me=!0,X=null,x=null;function Ce(){me=!1,X=x}function an(e){e.pointerType==="mouse"&&(x=[e.clientX,e.clientY],!me&&(X??(X=x),Math.hypot(x[0]-X[0],x[1]-X[1])>J0&&(me=!0)))}function Nt(e,t){let n=performance.now();return n-Mt[e]<t?!0:(Mt[e]=n,!1)}function on(e){return e.pointerType==="mouse"&&window.matchMedia("(hover: hover) and (pointer: fine)").matches}function Lt(e){return e.tagName==="SELECT"||e.tagName==="INPUT"}function sn(e,t){let{selectionStart:n,selectionEnd:r,value:a}=t;return typeof n!="number"||typeof r!="number"||n!==r?!0:e.key==="Backspace"?n>0:r<a.length}function cn(e){return e===" "?"space":e==="Enter"?"enter":e==="Backspace"||e==="Delete"?"delete":"printable"}function Rt(e){let{detail:t,pointerType:n}=e;return t===0?"keyboard":n==="mouse"||n==="touch"||n==="pen"?n:void 0}function Dt(e,t,n=!0){let r=pe.get(e);if(t>=0&&(n&&pe.set(e,t),!(r===void 0||r===t)))return t>r?1:-1}function ln(e){return e.getAttribute("aria-checked")==="true"||e.getAttribute("aria-selected")==="true"}function fn(e,t=!0){let n=e.parentElement;if(!n)return;let r=Array.from(n.children).filter(a=>a.hasAttribute("data-cuelume-select"));if(!pe.has(n)){let a=r.findIndex(ln);a>=0&&pe.set(n,a)}return Dt(n,r.indexOf(e),t)}function un(e,t=!1){let{type:n,checked:r}=e;if(n==="radio")return t||r?1:-1;if(n==="checkbox")return r!==t?1:-1;let a=e.getAttribute("aria-checked")??e.getAttribute("aria-pressed");return a==="true"?-1:a==="false"?1:void 0}function dn(e,t){return e.isComposing||e.keyCode===nn||t.type==="password"?!1:e.key==="Backspace"||e.key==="Delete"?sn(e,t):e.repeat||e.metaKey||e.ctrlKey&&!e.altKey?!1:e.key==="Enter"?t.tagName!=="INPUT":e.key.length===1}function P(e,t,n,r){if(!(t.target instanceof Element))return null;let a=t.target.closest(`[${n}]`);return a&&e.contains(a)?[a,n,r]:null}function N(e,t,n,r){e.addEventListener(n,a=>{if(Gt.has(a))return;let o=r(a);if(!o)return;Gt.add(a);let[u,c,f,s={},i]=o,l=u.closest("[data-cuelume-emphasis]")?.getAttribute("data-cuelume-emphasis"),d=u.closest("[data-cuelume-theme]")?.getAttribute("data-cuelume-theme");j(ne(u.getAttribute(c))??f,{emphasis:l,theme:d},s,i,a.code)},{capture:!0,signal:t})}function It(e){if(typeof document>"u")return()=>{};let t=e??document,n=Me.get(t)??{holders:0,listeners:new AbortController},r=!0,a=()=>{r&&(r=!1,!(--n.holders>0)&&(n.listeners.abort(),Me.delete(t)))};if(n.holders++>0)return a;Me.set(t,n);let{signal:o}=n.listeners,u=s=>{if(!(s.target instanceof Element))return null;let i=s.target.closest(rn);if(!i||!t.contains(i))return null;let l=i.tagName==="LABEL"?i.control:null,d=l&&i.contains(l)?l:null;if((d??i).matches(":disabled"))return null;let g=Object.keys(W).find(k=>i.hasAttribute(k));return g==="data-cuelume-select"&&Lt(i)?null:{element:i,attr:g,inside:d}},c=(s,i,l,d)=>i==="data-cuelume-select"?fn(s,!d):i==="data-cuelume-toggle"?un(l??s,d):void 0;N(t,o,"click",s=>{let i=u(s);if(!i)return null;let{element:l,attr:d,inside:g}=i;return g&&s.target!==g?null:I===l?(I=null,c(l,d,g,!1),[l,d,W[d],{},"release"]):[l,d,W[d],{input:Rt(s),direction:c(l,d,g,!1)}]}),N(t,o,"pointerdown",s=>{I=null;let{pointerType:i,button:l,clientX:d,clientY:g}=s;i==="mouse"&&(x=[d,g],Ce());let k=i==="mouse"&&!(l>0)?u(s):null;if(k){let{element:L,attr:R,inside:Z}=k;return I=L,[L,R,W[R],{input:"mouse",direction:c(L,R,Z,!0)},"press"]}let v=P(t,s,"data-cuelume-press","tap");return v&&[v[0],v[1],v[2],{input:Rt(s)}]}),t.addEventListener("pointercancel",()=>I=null,{capture:!0,signal:o}),N(t,o,"change",s=>{let i=P(t,s,"data-cuelume-select","select");if(!i||!Lt(i[0]))return null;let[l,d,g]=i;return[l,d,g,{direction:Dt(l,l.selectedIndex)}]}),N(t,o,"keydown",s=>{I=null,en.has(s.key)&&Ce();let i=P(t,s,"data-cuelume-type","type");if(!i||i[0]!==s.target)return null;let l=s;if(!dn(l,i[0])||Nt("type",tn))return null;Ct.add(l.code);let[d,g,k]=i;return[d,g,k,{key:cn(l.key)},"press"]}),N(t,o,"keyup",s=>{if(!Ct.delete(s.code))return null;let i=P(t,s,"data-cuelume-type","type");return i&&i[0]===s.target?[i[0],i[1],i[2],{},"release"]:null}),N(t,o,"pointerenter",s=>{let i=P(t,s,"data-cuelume-hover","select");if(!i||!on(s)||!me)return null;let l=s.relatedTarget;return l instanceof Node&&i[0].contains(l)||Nt("hover",z0)?null:i}),N(t,o,"pointerup",s=>{let i=P(t,s,"data-cuelume-release","tap");return i&&!i[0].hasAttribute("data-cuelume-press")?i:null});let f={capture:!0,passive:!0,signal:o};return t.addEventListener("pointermove",s=>an(s),f),t.addEventListener("scroll",Ce,f),a}return Yt(pn);})();
+
+</script>
+<script>
+(function(){
+  var stage=document.getElementById('stage');
+  function fit(){var s=Math.min(window.innerWidth/1920,window.innerHeight/1080);stage.style.transform='scale('+s+')';}
+  window.addEventListener('resize',fit);fit();
+
+  var ICONS={
+    key:'<svg width="56" height="56" viewBox="0 0 56 56"><circle cx="18" cy="20" r="12" fill="#FFD84A" stroke="#1E2228" stroke-width="4"/><circle cx="18" cy="20" r="4" fill="#FFFFFF" stroke="#1E2228" stroke-width="3"/><rect x="26" y="17" width="24" height="8" rx="3" fill="#FFD84A" stroke="#1E2228" stroke-width="4"/><rect x="40" y="24" width="7" height="10" rx="2" fill="#FFD84A" stroke="#1E2228" stroke-width="3"/></svg>',
+    scroll:'<svg width="56" height="56" viewBox="0 0 56 56"><rect x="10" y="10" width="36" height="38" rx="6" fill="#FFF6DA" stroke="#1E2228" stroke-width="4"/><rect x="6" y="6" width="44" height="10" rx="5" fill="#E8C77A" stroke="#1E2228" stroke-width="4"/><rect x="16" y="24" width="24" height="4" rx="2" fill="#B8975A"/><rect x="16" y="32" width="18" height="4" rx="2" fill="#B8975A"/></svg>',
+    lens:'<svg width="56" height="56" viewBox="0 0 56 56"><circle cx="23" cy="23" r="15" fill="#8FE3FC" stroke="#1E2228" stroke-width="5"/><rect x="33" y="35" width="18" height="9" rx="4" transform="rotate(45 42 39)" fill="#FFA000" stroke="#1E2228" stroke-width="4"/></svg>',
+    clock:'<svg width="56" height="56" viewBox="0 0 56 56"><rect x="6" y="6" width="44" height="44" rx="12" fill="#E282FF" stroke="#1E2228" stroke-width="4"/><circle cx="28" cy="28" r="14" fill="#FFFFFF" stroke="#1E2228" stroke-width="3"/><path d="M28 19 v10 l7 4" stroke="#1E2228" stroke-width="4" fill="none" stroke-linecap="round"/></svg>',
+    map:'<svg width="56" height="56" viewBox="0 0 56 56"><polygon points="6,12 20,6 36,12 50,6 50,44 36,50 20,44 6,50" fill="#D4FA74" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/><path d="M14 36 l8 -8 l8 6 l10 -12" stroke="#EF2030" stroke-width="4" fill="none" stroke-dasharray="3 5" stroke-linecap="round"/></svg>',
+    sword:'<svg width="56" height="56" viewBox="0 0 56 56"><rect x="24" y="4" width="10" height="32" rx="3" fill="#E3E6EC" stroke="#1E2228" stroke-width="4"/><rect x="14" y="34" width="30" height="8" rx="3" fill="#FFA000" stroke="#1E2228" stroke-width="4"/><rect x="25" y="42" width="8" height="10" rx="2" fill="#8B5A2B" stroke="#1E2228" stroke-width="3"/></svg>',
+    shield:'<svg width="56" height="56" viewBox="0 0 56 56"><path d="M28 4 l20 8 v14 c0 14 -10 22 -20 26 c-10 -4 -20 -12 -20 -26 v-14 z" fill="#7814E6" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/><path d="M19 28 l6 6 l12 -12" stroke="#FFFFFF" stroke-width="5" fill="none" stroke-linecap="round"/></svg>',
+    star:'<svg width="56" height="56" viewBox="0 0 56 56"><polygon points="28,4 35,20 52,21 39,32 43,50 28,41 13,50 17,32 4,21 21,20" fill="#FFD84A" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/></svg>',
+    potion:'<svg width="56" height="56" viewBox="0 0 56 56"><rect x="22" y="4" width="12" height="12" rx="3" fill="#C9D0DB" stroke="#1E2228" stroke-width="4"/><path d="M20 16 h16 v6 l10 12 a12 12 0 0 1 -10 18 h-16 a12 12 0 0 1 -10 -18 l10 -12 z" fill="#2FBF1F" stroke="#1E2228" stroke-width="4" stroke-linejoin="round"/><rect x="16" y="32" width="8" height="8" rx="2" fill="#FFFFFF" opacity=".7"/></svg>'
+  };
+
+  var scenes=[].slice.call(document.querySelectorAll('.scene'));
+  var idx=0, loot=[], hp=100;
+  // ---- sound (Cuelume, Bubble theme) ----
+  var C=window.Cuelume||null, soundOn=true, unlocked=false;
+  try{ if(C){C.setTheme('bubble');C.setVolume(0.7);} }catch(e){C=null;}
+  function sfx(name,opts){ if(!C||!soundOn||!unlocked)return; try{C.play(name,opts||{});}catch(e){} }
+  function unlockSound(){ if(unlocked||!C)return; try{C.unlock().then(function(ok){unlocked=!!ok;});}catch(e){} }
+  document.addEventListener('pointerdown',unlockSound,true);
+  document.addEventListener('keydown',unlockSound,true);
+  function setSound(on){soundOn=on;try{C&&C.setEnabled(on);}catch(e){}document.getElementById('sndLab').textContent=on?'♪ ON':'♪ OFF';document.getElementById('sndBtn').className='blk studs '+(on?'c-blue':'c-gray');}
+  document.getElementById('sndBtn').addEventListener('click',function(){setSound(!soundOn);});
+
+  // wrap everything after the heading so it centers in the space below it
+  scenes.forEach(function(sc){
+    if(sc.querySelector('.playbtn')||sc.getAttribute('data-world')==='CONTINUE?')return;
+    var kids=[].slice.call(sc.children).filter(function(k){return k.tagName!=='STYLE';});
+    var h=kids.filter(function(k){return k.tagName==='H2';})[0];
+    var start=h?kids.indexOf(h)+1:0;
+    var rest=kids.slice(start); if(!rest.length)return;
+    var w=document.createElement('div'); w.className='sbody';
+    sc.insertBefore(w,rest[0]); rest.forEach(function(k){w.appendChild(k);});
+  });
+
+  var stagesEl=document.getElementById('stages');
+  scenes.forEach(function(){stagesEl.appendChild(document.createElement('i'));});
+  var pips=[].slice.call(stagesEl.children);
+  var worldLab=document.getElementById('worldLab'), worldTag=document.getElementById('worldTag');
+  var notes=document.getElementById('notes'), toast=document.getElementById('toast');
+  var lootN=document.getElementById('lootN'), inv=document.getElementById('inv'), invGrid=document.getElementById('invGrid'), coin=document.getElementById('coinBtn');
+
+  function steps(s){return [].slice.call(s.querySelectorAll('.step'));}
+  function setWorld(w){
+    worldLab.textContent=w;
+    var c='c-blue'; if(w.indexOf('STRATEGY')>-1)c='c-green'; else if(w.indexOf('SIDE QUEST')==0)c='c-pur'; else if(w.indexOf('WORLD 3')==0)c='c-red'; else if(w.indexOf('SAVE')==0||w.indexOf('CONT')==0)c='c-yel';
+    worldTag.className='blk studs '+c;
+  }
+  function show(n,back){
+    scenes[idx].classList.remove('on');
+    idx=Math.max(0,Math.min(scenes.length-1,n));
+    var s=scenes[idx]; s.classList.add('on');
+    if(back)steps(s).forEach(function(e){e.classList.add('shown');});
+    setWorld(s.getAttribute('data-world')||'');
+    pips.forEach(function(p,i){p.className=i<idx?'done':(i==idx?'now':'');});
+    notes.textContent=s.getAttribute('data-notes')||'';
+    if(s.querySelector('#saveGrid'))renderGrid(document.getElementById('saveGrid'),true);
+    try{history.replaceState(null,'','#s'+(idx+1));}catch(e){}
+    if(s.querySelector('.boss'))setTimeout(function(){sfx('attention',{emphasis:'strong'});},120); else sfx('navigate');
+  }
+  function grant(s){
+    var l=s.getAttribute('data-loot'); if(!l)return;
+    var p=l.split('|'); if(loot.some(function(x){return x[0]===p[0];}))return;
+    loot.push(p); lootN.textContent=loot.length;
+    coin.classList.remove('bump'); void coin.offsetWidth; coin.classList.add('bump');
+    document.getElementById('toastIcon').innerHTML=ICONS[p[2]]||ICONS.star;
+    document.getElementById('toastName').textContent=p[0];
+    sfx('ready');
+    toast.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(function(){toast.classList.remove('on');},2300);
+  }
+  function answer(q,btn){
+    if(q.classList.contains('done'))return;
+    var right=q.querySelector('[data-right]');
+    (btn||right).classList.add('picked');
+    [].forEach.call(q.querySelectorAll('.choice'),function(c){c.classList.add(c.hasAttribute('data-right')?'right':'wrong');});
+    q.classList.add('done');
+    if(btn&&!btn.hasAttribute('data-right'))sfx('error'); else sfx('success',{emphasis:'strong'});
+    var b=q.getAttribute('data-boss');
+    if(b){var el=document.getElementById(b);el.classList.add('hit');var f=el.querySelector('.hp .fill');setTimeout(function(){f.style.width='0%';},200);setTimeout(function(){el.classList.add('defeated');},1200);}
+  }
+  function reveal(e){
+    e.classList.add('shown');
+    if(e.classList.contains('hpdmg')){var d=parseInt(e.getAttribute('data-hp'),10);sfx(d<0?'warning':'success',{emphasis:'subtle'});}
+    else if(e.classList.contains('qitem'))sfx('toggle');
+    else sfx('tap',{emphasis:'subtle'});
+    if(e.classList.contains('qitem'))e.classList.add('done');
+    if(e.classList.contains('hpdmg')){hp=Math.max(5,Math.min(100,hp+parseInt(e.getAttribute('data-hp'),10)));setHP();}
+  }
+  function setHP(){var f=document.getElementById('hpFill');f.style.width=hp+'%';f.style.background=hp<40?'linear-gradient(180deg,#FF8A9A,#EF2030)':(hp<70?'linear-gradient(180deg,#FFF082,#FFA000)':'linear-gradient(180deg,#D4FA74,#2FBF1F)');document.getElementById('hpLab').textContent='HP '+hp+' / 100';}
+  function next(){
+    var s=scenes[idx];
+    var q=s.querySelector('.quiz');
+    if(q&&!q.classList.contains('done')){answer(q,null);return;}
+    var hidden=steps(s).filter(function(e){return !e.classList.contains('shown');});
+    if(hidden.length){reveal(hidden[0]);return;}
+    grant(s);
+    if(idx<scenes.length-1)show(idx+1);
+  }
+  function prev(){if(idx>0)show(idx-1,true);}
+  function renderGrid(g,compact){
+    g.innerHTML='';
+    if(!loot.length){g.innerHTML='<p class="muted">No items yet. Keep playing.</p>';return;}
+    loot.forEach(function(p){
+      var d=document.createElement('div');d.className='item blk c-white';
+      d.innerHTML=(ICONS[p[2]]||ICONS.star)+'<div><h3></h3>'+(compact?'':'<p></p>')+'</div>';
+      d.querySelector('h3').textContent=p[0]; if(!compact)d.querySelector('p').textContent=p[1];
+      g.appendChild(d);
+    });
+  }
+  function toggleInv(){inv.classList.toggle('on');sfx(inv.classList.contains('on')?'open':'close');if(inv.classList.contains('on'))renderGrid(invGrid,false);}
+
+  document.addEventListener('keydown',function(e){
+    var k=e.key;
+    if(k==='ArrowRight'||k===' '||k==='PageDown'||k==='Enter'){e.preventDefault();if(inv.classList.contains('on'))return;next();}
+    else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();prev();}
+    else if(k==='n'||k==='N'){notes.classList.toggle('on');}
+    else if(k==='l'||k==='L'){toggleInv();}
+    else if(k==='Escape'){inv.classList.remove('on');notes.classList.remove('on');}
+    else if(k==='Home'){show(0);}
+    else if(k==='m'||k==='M'){setSound(!soundOn);}
+  });
+  coin.addEventListener('click',toggleInv);
+  inv.addEventListener('click',function(e){if(e.target===inv)toggleInv();});
+  document.querySelector('.playbtn').addEventListener('click',function(){next();});
+  [].forEach.call(document.querySelectorAll('.quiz'),function(q){[].forEach.call(q.querySelectorAll('.choice'),function(c){c.addEventListener('click',function(ev){ev.stopPropagation();answer(q,c);});});});
+  [].forEach.call(document.querySelectorAll('.qitem'),function(c){c.addEventListener('click',function(){c.classList.add('shown');c.classList.toggle('done');sfx('toggle');});});
+  [].forEach.call(document.querySelectorAll('.flip'),function(f){f.addEventListener('click',function(){f.classList.toggle('open');sfx(f.classList.contains('open')?'open':'close');});});
+
+
+  // touch: buttons + swipe
+  document.getElementById('mNext').addEventListener('click',function(e){e.stopPropagation();if(inv.classList.contains('on'))return;next();});
+  document.getElementById('mPrev').addEventListener('click',function(e){e.stopPropagation();prev();});
+  var tx=null,ty=null;
+  document.addEventListener('touchstart',function(e){if(e.touches.length!==1)return;tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(tx===null)return;var t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;tx=null;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3){if(inv.classList.contains('on'))return;if(dx<0)next();else prev();}
+  },{passive:true});
+  document.getElementById('help').textContent='← → or SWIPE · TAP TO PLAY · N NOTES · L INVENTORY · M SOUND';
+
+  var running=false;
+  document.getElementById('dateBtn').addEventListener('click',function(){
+    if(running)return; running=true;
+    var blocks=[].slice.call(document.querySelectorAll('#timer > div'));
+    var mins=[5,6,4,6,3,3,3], total=30, dur=15000, t0=performance.now(), lastSeg=-1;
+    sfx('loading');
+    function tick(now){
+      var p=Math.min(1,(now-t0)/dur), m=p*total, acc=0;
+      blocks.forEach(function(b,i){
+        b.classList.remove('now','c-gray','c-yel','c-green','studs');
+        if(m>=acc+mins[i]){b.classList.add('c-green','studs');}
+        else if(m>=acc){b.classList.add('now','c-yel','studs');if(i!==lastSeg){lastSeg=i;if(i>0)sfx('count');}}
+        else b.classList.add('c-gray');
+        acc+=mins[i];
+      });
+      var mm=Math.floor(m), ss=Math.floor((m-mm)*60);
+      document.getElementById('clock').textContent=(mm<10?'0':'')+mm+':'+(ss<10?'0':'')+ss+' / 30:00';
+      if(p<1)requestAnimationFrame(tick);else{running=false;sfx('ready');}
+    }
+    requestAnimationFrame(tick);
+  });
+
+  var h=(location.hash||'').match(/^#s(\d+)$/);
+  scenes[0].classList.add('on');
+  show(h?parseInt(h[1],10)-1:0,!!h);
+})();
+</script>
+</body>
+</html>
