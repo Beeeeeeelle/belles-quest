@@ -94,6 +94,15 @@ p{font-size:26px;line-height:1.45;color:var(--body);font-weight:600}
 .boss.defeated .stamp{display:block;animation:stampin .45s cubic-bezier(.34,1.56,.64,1)}
 @keyframes stampin{from{transform:rotate(-4deg) scale(2);opacity:0}}
 
+
+/* mystery boss: silhouette + hidden name until answered */
+.boss .real{display:inline}.boss .mys{display:none}
+.boss.mystery .real{display:none}.boss.mystery .mys{display:inline;color:#6B7280}
+.mysart{display:none}
+.boss.mystery .bossart svg{display:none}
+.boss.mystery .mysart{display:flex;position:relative;width:200px;height:200px;align-items:center;justify-content:center;--o:#1E2228;background:linear-gradient(180deg,#4B5563,#1E2228);animation:bob 2.4s ease-in-out infinite}
+.boss.reveal .bossart svg{animation:revealpop .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes revealpop{0%{transform:scale(.7)}100%{transform:scale(1)}}
 /* quiz */
 .quiz{display:flex;gap:22px}
 .choice{flex:1;font:800 26px Montserrat,Arial,sans-serif;text-align:left;cursor:pointer;display:flex;gap:16px;align-items:center;padding:20px 24px;transition:transform .08s}
@@ -321,10 +330,11 @@ p{font-size:26px;line-height:1.45;color:var(--body);font-weight:600}
 </section>
 
 <!-- 3 BOSS 1 -->
-<section class="scene" data-world="WORLD 1 · POSTDOC FOREST" data-loot="Defense date on your CV|Committees won’t bet on a graduation you can’t date.|key" data-notes="Run one. Third year of my PhD. I was not sure when I would graduate. I applied late, to only a few places, and most never offered an interview. I started to doubt myself. Quick vote: what was the real problem? ... C. My advisor read my CV and said: put an exact defense date on it. If even you do not know when you will finish, a committee will not take the risk. Unless you are exceptionally strong, it is hard to compete with people who already have the degree.">
-  <div class="boss" id="boss1">
+<section class="scene" data-world="WORLD 1 · POSTDOC FOREST" data-loot="Defense date on your CV|Committees won’t bet on a graduation you can’t date.|key" data-notes="Run one. Third year of my PhD. I was not sure when I would graduate. Most places never offered me an interview, and I started to doubt myself. Here is a mystery boss. Two suspects: I applied late, to only a few places; or there was no defense date on my CV. Quick vote: which one was really holding me back? ... B. Applying late did not help, but the real blocker was the date. My advisor read my CV and said: put an exact defense date on it. If even you do not know when you will finish, a committee will not take the risk. Unless you are exceptionally strong, it is hard to compete with people who already have the degree.">
+  <div class="boss mystery" id="boss1">
     <div class="bossart"><div class="sun"></div>
-      <svg width="230" height="230" viewBox="0 0 260 260" aria-label="Boss: a blocky calendar monster">
+      <div class="mysart blk c-gray studs" aria-label="Mystery boss, hidden until the vote"><span class="st" style="font-size:150px;font-weight:900;line-height:1">?</span></div>
+      <svg width="230" height="230" viewBox="0 0 260 260" aria-label="Mystery boss, revealed after the vote as a blocky calendar monster">
         <rect x="30" y="50" width="200" height="180" rx="22" fill="#FFFFFF" stroke="#1E2228" stroke-width="8"/>
         <path d="M30 80 a28 28 0 0 1 28 -30 h144 a28 28 0 0 1 28 30 v26 h-200 z" fill="#EF2030" stroke="#1E2228" stroke-width="8"/>
         <rect x="68" y="26" width="22" height="50" rx="6" fill="#1E2228"/><rect x="170" y="26" width="22" height="50" rx="6" fill="#1E2228"/>
@@ -334,18 +344,17 @@ p{font-size:26px;line-height:1.45;color:var(--body);font-weight:600}
       </svg></div>
     <div class="hpwrap">
       <span class="chip" style="align-self:flex-start;background:linear-gradient(180deg,var(--red1),var(--red2));--o:var(--redO);color:#FFF"><span class="st-s">BOSS 1 · RUN 1 · PHD YEAR 3</span></span>
-      <p class="bossname">The Missing Date</p>
+      <p class="bossname"><span class="mys">??? Mystery Boss</span><span class="real">The Missing Date</span></p>
       <div class="hp"><div class="fill"></div><div class="lbl">HP</div></div>
       <div class="stamp blk c-green"><span class="st-s">DEFEATED!</span></div>
     </div>
   </div>
-  <p style="font-size:28px">Applied late, to a few places. Most never replied. <b style="color:var(--ink)">What was really holding me back?</b></p>
+  <p style="font-size:28px">Run 1: most places never replied. <b style="color:var(--ink)">Which one was really holding me back?</b></p>
   <div class="quiz" data-boss="boss1">
-    <button class="choice blk c-white"><span class="k blk c-blue"><span class="st-s">A</span></span><span class="txt">My research wasn’t strong enough</span></button>
-    <button class="choice blk c-white"><span class="k blk c-blue"><span class="st-s">B</span></span><span class="txt">I picked the wrong schools</span></button>
-    <button class="choice blk c-white" data-right><span class="k blk c-blue"><span class="st-s">C</span></span><span class="txt">No defense date on my CV</span></button>
+    <button class="choice blk c-white"><span class="k blk c-blue"><span class="st-s">A</span></span><span class="txt">I applied late, to only a few places</span></button>
+    <button class="choice blk c-white" data-right><span class="k blk c-blue"><span class="st-s">B</span></span><span class="txt">No defense date on my CV</span></button>
   </div>
-  <div class="after blk c-yel studs" style="padding:20px 28px;gap:20px;align-items:center"><span class="st-s" style="font-size:28px;font-weight:900;flex:none">CRITICAL HIT!</span><p style="color:var(--ink);font-weight:700">My advisor’s one edit: add an exact defense date. If you can’t say when you graduate, the committee can’t either.</p></div>
+  <div class="after blk c-yel studs" style="padding:20px 28px;gap:20px;align-items:center"><span class="st-s" style="font-size:28px;font-weight:900;flex:none">CRITICAL HIT!</span><p style="color:var(--ink);font-weight:700">Applying late didn’t help, but the date was the real blocker. My advisor’s one edit: add an exact defense date. If you can’t say when you graduate, the committee can’t either.</p></div>
 </section>
 
 <!-- 4 DOORS -->
@@ -841,7 +850,7 @@ var Cuelume=(()=>{var ye=Object.defineProperty;var Bt=Object.getOwnPropertyDescr
     q.classList.add('done');
     if(btn&&!btn.hasAttribute('data-right'))sfx('error'); else sfx('success',{emphasis:'strong'});
     var b=q.getAttribute('data-boss');
-    if(b){var el=document.getElementById(b);el.classList.add('hit');var f=el.querySelector('.hp .fill');setTimeout(function(){f.style.width='0%';},200);setTimeout(function(){el.classList.add('defeated');},1200);}
+    if(b){var el=document.getElementById(b);var my=el.classList.contains('mystery');if(my){el.classList.remove('mystery');el.classList.add('reveal');}var d0=my?700:0;setTimeout(function(){el.classList.add('hit');},d0);var f=el.querySelector('.hp .fill');setTimeout(function(){f.style.width='0%';},d0+200);setTimeout(function(){el.classList.add('defeated');},d0+1200);}
   }
   function reveal(e){
     e.classList.add('shown');
